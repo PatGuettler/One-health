@@ -9,6 +9,7 @@ A platform for ingesting, sanitizing, PII-vaulting and searching longitudinal cl
 | [`docs/01-platform-plan.md`](docs/01-platform-plan.md) | Original concept: mission, architecture, phased roadmap, tech stack, security checklist |
 | [`docs/02-market-viability.md`](docs/02-market-viability.md) | Competitive landscape, key risks, viability estimate, recommendations, assumptions to test |
 | [`docs/03-hospitals-and-clinics-expansion.md`](docs/03-hospitals-and-clinics-expansion.md) | Analysis of adding vet and human hospitals and small clinics, plus the household-consent model |
+| [`docs/04-usefulness-and-uniqueness.md`](docs/04-usefulness-and-uniqueness.md) | Workflow tools that collect data as they're used, unique data assets, flagship diseases, products to sell |
 
 ## Current position (Dec 2026)
 

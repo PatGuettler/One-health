@@ -22,6 +22,7 @@ See [`docs/06-problem-statement-and-feedback-loop.md`](docs/06-problem-statement
 | [`docs/06-problem-statement-and-feedback-loop.md`](docs/06-problem-statement-and-feedback-loop.md) | **Current problem statement.** Pull, capture, correlate and feed back; condition modules; tiers for getting data back to providers; competition (ChatGPT Health, b.well); revised MVP |
 | [`docs/07-gaps-and-local-deidentification.md`](docs/07-gaps-and-local-deidentification.md) | Honest reassessment: why not to sell standalone de-identification; open gaps (vet drug-safety monitoring, cross-brand product-reaction surveillance); recommended wedge |
 | [`docs/08-execution-plan.md`](docs/08-execution-plan.md) | **Current plan.** Track A (vet drug-safety signals), Track B (household ingredient log), parked items; phases, go/no-go gates, team, metrics, first two weeks |
+| [`docs/09-market-sizing.md`](docs/09-market-sizing.md) | Market sizing for Track A: Librela case, top-down and bottom-up estimates, expansion markets, competition, verdict |
 
 ## Current position (Dec 2026)
 
@@ -30,6 +31,7 @@ See [`docs/06-problem-statement-and-feedback-loop.md`](docs/06-problem-statement
 - **Companion track (B):** household ingredient-reaction log, starting with eczema. Manual test with 5–10 families before any app is built.
 - **Parked:** human-patient hub, hospitals / HIPAA plane, standalone de-identification, human↔pet household linking. Each has a revisit condition in the plan.
 - **Next gate (week 6):** ≥2 drug-safety buyers committing to a paid pilot or LOI, ≥3 pilot clinics, and a prototype meeting accuracy targets.
+- **Market (doc 09):** real but niche: ~$45–90M addressable in North America, ~$2–12M a year realistic from drug safety alone. Larger only by expanding into real-world evidence, commercial analytics and insurers.
 - **Viability (judgment-based):** ~35–45% for Track A; to be re-scored at each gate.
 
 ## Status

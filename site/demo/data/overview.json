@@ -1,0 +1,1 @@
+{"clinics":6,"patients":1600,"linked_patients":102,"visits":5704,"doses":1873,"redactions":32986,"cases":{"confirmed":360,"dismissed":38,"suspected":68},"signals":11,"extraction":{"true_events":618,"extracted":616,"true_positives":571,"precision":0.927,"recall":0.924,"f1":0.925},"leaks":0,"identifiers_checked":7866,"audit_chain_valid":true}

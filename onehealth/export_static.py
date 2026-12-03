@@ -6,7 +6,7 @@ reads those files instead of calling the server, and a vet's review actions are
 kept in the visitor's browser only.
 
     python -m onehealth build
-    python -m onehealth export-static site/demo
+    python -m onehealth export-static site/app
 """
 
 from __future__ import annotations

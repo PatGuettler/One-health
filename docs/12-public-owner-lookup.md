@@ -4,7 +4,7 @@
 
 **Answer:** Yes, as a free public page with firm limits. It shows **totals only**: no individual records, no clinics, places or dates, and no number under 11. **Warning signs come first.** The detailed, early signal view stays with the paying drug-safety customers and the clinics.
 
-**Live now on real public data:** https://patguettler.github.io/One-health/owners/ uses about 1 million FDA dog adverse-event reports (openFDA). The clinic-data version, with rates against comparable dogs, is a concept in the demo under **Pet owners (concept)** (`/demo/#owners`, synthetic data).
+**Live now on real public data:** https://patguettler.github.io/One-health/owners/ uses about 1 million FDA dog adverse-event reports (openFDA). The clinic-data version (rates against comparable dogs) exists as code (`onehealth/owner.py`, `/api/owner/index`) but is no longer shown in the app, because unlabeled synthetic breed statistics could mislead owners. Turn it on once real clinic data flows.
 
 ### The live FDA version (what differs)
 
@@ -101,6 +101,6 @@ The owner page is a **channel, not the product**. Don't sell owner data and don'
 ## Code
 
 - `onehealth/owner.py`: `owner_index()` builds the single public JSON (aggregation, suppression, significance flags).
-- `GET /api/owner/index`, exported to `site/demo/data/owner.json`.
+- `GET /api/owner/index`, exported to `site/app/data/owner.json`.
 - UI: the `owners` tab in `onehealth/static/app.js` (query parsing, red flags, panels).
 - Tests: `tests/test_owner.py`. They check that no number under 11 is published, that no identifiers appear, and that the planted breed and drug patterns are found.

@@ -3,7 +3,7 @@
     python -m onehealth build   # generate synthetic export, run pipeline, simulate reviews
     python -m onehealth eval    # extraction accuracy + privacy leak scan
     python -m onehealth serve   # web demo at http://127.0.0.1:8000
-    python -m onehealth export-static site/demo   # static demo for GitHub Pages
+    python -m onehealth export-static site/app   # static demo for GitHub Pages
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--patients", type=int, default=4000)
     sub.add_parser("eval")
     x = sub.add_parser("export-static")
-    x.add_argument("out", nargs="?", default="site/demo")
+    x.add_argument("out", nargs="?", default="site/app")
     s = sub.add_parser("serve")
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=8000)

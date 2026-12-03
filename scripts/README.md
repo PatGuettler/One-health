@@ -4,6 +4,7 @@ The site's video is a scripted, silent recording of the demo app with closed cap
 
 ```bash
 python -m onehealth build && python -m onehealth serve --port 8765 &   # fresh data, app on :8765
+(cd site && python -m http.server 8766 &)                           # static site (owner lookup scene)
 mkdir -p out && node scripts/record_demo.js out                       # needs Node + Playwright with Chromium
 cd out
 ffmpeg -y -i raw.webm -an -c:v libx264 -pix_fmt yuv420p -crf 27 -preset slow -movflags +faststart -r 25 demo.mp4

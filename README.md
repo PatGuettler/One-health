@@ -39,7 +39,7 @@ See [`docs/06-problem-statement-and-feedback-loop.md`](docs/06-problem-statement
 
 ## Website
 
-A simple project site with the mission, the problem, a silent captioned demo video and a **live interactive demo** (`site/demo/`, runs entirely in the browser on precomputed synthetic data) is in [`site/`](site/). Regenerate the live demo with `python -m onehealth build && python -m onehealth export-static site/demo`. It's deployed by GitHub Actions (`.github/workflows/pages.yml`) to **https://patguettler.github.io/One-health/** once GitHub Pages is enabled (Settings → Pages → Source: **GitHub Actions**). To regenerate the video, see [`scripts/README.md`](scripts/README.md).
+A simple project site with the mission, the problem, a silent captioned demo video and a **live interactive demo** (`site/app/`, runs entirely in the browser on precomputed synthetic data) is in [`site/`](site/). Regenerate the live demo with `python -m onehealth build && python -m onehealth export-static site/app`. It's deployed by GitHub Actions (`.github/workflows/pages.yml`) to **https://patguettler.github.io/One-health/** once GitHub Pages is enabled (Settings → Pages → Source: **GitHub Actions**). To regenerate the video, see [`scripts/README.md`](scripts/README.md).
 
 ## Dog medicine lookup (public, real data)
 
@@ -47,7 +47,7 @@ A simple project site with the mission, the problem, a silent captioned demo vid
 
 ## Demo
 
-A working demo of Track A on synthetic data lives in [`onehealth/`](onehealth/): synthetic clinic exports, PII vault and redaction, side-effect extraction, vet review queue with drafted reports, a sponsor dashboard with event rates, and a concept pet-owner lookup (medicine or symptom search with breed trends). All names, products and notes are fictional.
+A working demo of Track A on synthetic data lives in [`onehealth/`](onehealth/): synthetic clinic exports, PII vault and redaction, side-effect extraction, vet review queue with drafted reports, a sponsor dashboard with event rates. All names, products and notes are fictional.
 
 ```bash
 python -m venv .venv && . .venv/bin/activate

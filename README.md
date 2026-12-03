@@ -20,6 +20,7 @@ See [`docs/06-problem-statement-and-feedback-loop.md`](docs/06-problem-statement
 | [`docs/04-usefulness-and-uniqueness.md`](docs/04-usefulness-and-uniqueness.md) | Workflow tools that collect data as they're used, unique data assets, flagship diseases, products to sell |
 | [`docs/05-household-exposure-log.md`](docs/05-household-exposure-log.md) | Consumer household log of exposures and symptoms (people + pets), starting with eczema; competition, design, guardrails |
 | [`docs/06-problem-statement-and-feedback-loop.md`](docs/06-problem-statement-and-feedback-loop.md) | **Current problem statement.** Pull, capture, correlate and feed back; condition modules; tiers for getting data back to providers; competition (ChatGPT Health, b.well); revised MVP |
+| [`docs/07-gaps-and-local-deidentification.md`](docs/07-gaps-and-local-deidentification.md) | Honest reassessment: why not to sell standalone de-identification; open gaps (vet drug-safety monitoring, cross-brand product-reaction surveillance); recommended wedge |
 
 ## Current position (Dec 2026)
 
@@ -30,6 +31,8 @@ See [`docs/06-problem-statement-and-feedback-loop.md`](docs/06-problem-statement
   2. Families keep logging past 30 days.
   3. Animal-health or pharma buyers will pay for pooled data (from doc 02).
 - **Viability (judgment-based, from doc 02/03):** ~20–25% for the original plan; ~35–45% for vet-focused variants. These figures haven't been re-scored for the hub direction yet.
+
+- **Latest recommendation (doc 07):** lead with **veterinary drug-safety monitoring from clinic notes** (~90% of suspected reactions go unreported; pharma has a mandatory budget). Local de-identification is a built-in component, not the product.
 
 ## Status
 

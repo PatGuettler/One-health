@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Health Signals</title>
+<link rel="stylesheet" href="static/styles.css">
+</head>
+<body data-static-base="data/">
+<header class="top">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">◎</span>
+    <div>
+      <div class="name">One Health Signals</div>
+      <div class="tag">Drug-safety signals from veterinary clinic records · demo on synthetic data</div>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-tab="privacy">1 · Privacy</button>
+    <button role="tab" data-tab="review">2 · Vet review</button>
+    <button role="tab" data-tab="sponsor">3 · Sponsor signals</button>
+  </nav>
+</header>
+
+<main>
+  <!-- OVERVIEW -->
+  <section id="tab-overview" class="tab active">
+    <div class="hero">
+      <h1>Every vet visit already records whether a drug caused harm.<br>Almost none of it is ever reported.</h1>
+      <p class="lede">About 90% of suspected adverse drug reactions in veterinary records are never reported.
+        Drug-safety teams see a trickle of voluntary reports with no denominator, so they can't tell
+        a real problem from noise. One Health Signals reads the records clinics already keep, strips
+        identities on the way in, helps vets report in one click, and gives safety teams real event
+        <em>rates</em>.</p>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><b>Ingest</b><span>Practice-software export or connector. Notes, patients and every dose (billing/Rx lines).</span></li>
+      <li><b>Protect</b><span>Identities go to an isolated vault. Notes are redacted and dates shifted. Microchips are hashed to link the same animal across clinics.</span></li>
+      <li><b>Detect</b><span>Find affirmed side effects in the notes (not "no vomiting", not "monitor for"), linked to doses in the prior 30 days.</span></li>
+      <li><b>Confirm</b><span>The vet reviews each suspected case and gets a drafted report to submit.</span></li>
+      <li><b>Measure</b><span>Rates among dosed animals vs. comparable undosed rechecks. Flags real signals, not noise.</span></li>
+    </ol>
+    <h2>Quality on this synthetic build</h2>
+    <div class="quality" id="quality"></div>
+    <p class="fine">All clinics, owners, pets, products and notes are fabricated. Product names are fictional and
+      imply nothing about real drugs. Extraction scores are on synthetic notes; real-world accuracy will be lower
+      and must be validated on labelled clinic data.</p>
+  </section>
+
+  <!-- PRIVACY -->
+  <section id="tab-privacy" class="tab">
+    <h2>What leaves the clinic, and what doesn't</h2>
+    <p class="lede small">Left: a raw synthetic note as it sits in the clinic's records (identifiers highlighted).
+      Right: what the analytics tier stores. Dates are shifted per animal, so intervals between events are kept.</p>
+    <div class="legend-row" id="pii-legend"></div>
+    <div id="examples"></div>
+  </section>
+
+  <!-- REVIEW -->
+  <section id="tab-review" class="tab">
+    <div class="row-between">
+      <div>
+        <h2>Vet review queue</h2>
+        <p class="lede small">The vet sees their own patients by name. That's their record, and every lookup is audit-logged.
+          Nobody outside the clinic sees these identities.</p>
+      </div>
+      <label class="select">Clinic
+        <select id="clinic-select"></select>
+      </label>
+    </div>
+    <div class="queue-stats" id="queue-stats"></div>
+    <div id="queue"></div>
+  </section>
+
+  <!-- SPONSOR -->
+  <section id="tab-sponsor" class="tab">
+    <h2>Safety signals by product</h2>
+    <p class="lede small">De-identified. Rate = share of visits 1–30 days after a dose that mention the event.
+      Background = same measure in comparable rechecks with no dose. Signal = rate ratio's lower 95% bound above 1
+      with at least 3 cases. A screening flag, not proof of causation.</p>
+    <div class="chips" id="product-chips" role="tablist"></div>
+    <div id="product-summary" class="product-summary"></div>
+    <div class="viz-legend" aria-hidden="true">
+      <span><i class="sw sw-exposed"></i>Rate after dose</span>
+      <span><i class="sw sw-bg"></i>Background rate</span>
+      <span class="status-critical">▲ Signal</span>
+    </div>
+    <div class="table-wrap"><table class="signals" id="signals"></table></div>
+    <div class="two-col">
+      <div><h3 id="cases-title">Cases</h3><div id="cases"></div></div>
+      <div><h3>Lots</h3><table class="lots" id="lots"></table></div>
+    </div>
+  </section>
+</main>
+
+<div id="tooltip" class="tooltip" role="status" hidden></div>
+<dialog id="report-dialog"><div id="report-body"></div>
+  <form method="dialog"><button class="btn">Close</button></form></dialog>
+<script src="static/app.js"></script>
+</body>
+</html>

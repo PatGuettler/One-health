@@ -38,7 +38,7 @@ See [`docs/06-problem-statement-and-feedback-loop.md`](docs/06-problem-statement
 
 ## Website
 
-A simple project site with the mission, the problem, and a silent captioned demo video is in [`site/`](site/). It's deployed by GitHub Actions (`.github/workflows/pages.yml`) to **https://patguettler.github.io/One-health/** once GitHub Pages is enabled (Settings → Pages → Source: **GitHub Actions**). To regenerate the video, see [`scripts/README.md`](scripts/README.md).
+A simple project site with the mission, the problem, a silent captioned demo video and a **live interactive demo** (`site/demo/`, runs entirely in the browser on precomputed synthetic data) is in [`site/`](site/). Regenerate the live demo with `python -m onehealth build && python -m onehealth export-static site/demo`. It's deployed by GitHub Actions (`.github/workflows/pages.yml`) to **https://patguettler.github.io/One-health/** once GitHub Pages is enabled (Settings → Pages → Source: **GitHub Actions**). To regenerate the video, see [`scripts/README.md`](scripts/README.md).
 
 ## Demo
 

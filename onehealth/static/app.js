@@ -3,12 +3,77 @@
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const api = async (path, opts) => {
+const fmt = (n) => Number(n).toLocaleString();
+
+/* ---------- data access ----------
+   Server mode: calls the FastAPI backend.
+   Static mode (GitHub Pages): <body data-static-base="data/"> makes the same
+   calls read precomputed JSON, and a vet's reviews are kept in this browser. */
+const STATIC_BASE = document.body.dataset.staticBase;
+const api = (path, opts) => (STATIC_BASE ? staticApi(path, opts) : serverApi(path, opts));
+async function serverApi(path, opts) {
   const r = await fetch(path, opts);
   if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
   return r.json();
-};
-const fmt = (n) => Number(n).toLocaleString();
+}
+const LOCAL_KEY = "onehealth-demo-reviews";
+let localReviews = {};
+try { localReviews = JSON.parse(localStorage.getItem(LOCAL_KEY) || "{}") || {}; } catch { localReviews = {}; }
+const saveLocal = () => { try { localStorage.setItem(LOCAL_KEY, JSON.stringify(localReviews)); } catch { /* private mode */ } };
+const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const jsonCache = {};
+const getJSON = (rel) => (jsonCache[rel] ??= fetch(STATIC_BASE + rel).then((r) => {
+  if (!r.ok) throw new Error(`${r.status} ${rel}`);
+  return r.json();
+}));
+const CONF_RANK = { high: 0, medium: 1, low: 2 };
+const withLocal = (c) => (localReviews[c.case_id] ? { ...c, ...localReviews[c.case_id] } : c);
+async function staticApi(path, opts = {}) {
+  const u = new URL(path, location.origin);
+  const p = u.pathname.replace(/^\/api\//, "");
+  const q = u.searchParams;
+  let m;
+  if (p === "overview") return getJSON("overview.json");
+  if (p === "pipeline/examples") return getJSON("examples.json");
+  if (p === "clinics") return getJSON("clinics.json");
+  if (p === "outcomes") return getJSON("outcomes.json");
+  if ((m = p.match(/^clinics\/([\w-]+)\/queue$/))) {
+    return (await getJSON(`queue/${m[1]}.json`)).map(withLocal).sort((a, b) =>
+      (b.status === "suspected") - (a.status === "suspected") ||
+      CONF_RANK[a.confidence] - CONF_RANK[b.confidence] || a.case_id - b.case_id);
+  }
+  if ((m = p.match(/^cases\/(\d+)\/review$/))) {
+    const body = JSON.parse(opts.body || "{}");
+    localReviews[m[1]] = { status: body.decision, outcome: body.outcome ?? null, reviewed_at: new Date().toISOString() };
+    saveLocal();
+    return { case_id: Number(m[1]), ...localReviews[m[1]] };
+  }
+  if ((m = p.match(/^cases\/(\d+)\/report$/))) {
+    const queue = await getJSON(`queue/${$("#clinic-select").value}.json`);
+    const c = withLocal(queue.find((x) => x.case_id === Number(m[1])));
+    const report = structuredClone(c.report);
+    if (c.outcome) report.event.outcome = c.outcome;
+    return report;
+  }
+  if (p === "sponsor/signals") return getJSON("signals.json");
+  if (p === "sponsor/cases") {
+    const all = await getJSON(`cases/${slug(q.get("product"))}.json`);
+    return q.get("event") ? all.filter((c) => c.preferred === q.get("event")) : all;
+  }
+  if (p === "sponsor/lots") return getJSON(`lots/${slug(q.get("product"))}.json`);
+  throw new Error(`No static data for ${p}`);
+}
+if (STATIC_BASE) {
+  const bar = document.createElement("div");
+  bar.className = "static-bar";
+  bar.innerHTML = `<span>Interactive demo running in your browser on synthetic data. Reviews you make are saved only in this browser.</span>
+    <span><button class="linkish" id="reset-reviews">Reset my reviews</button> · <a href="../">Back to the site</a></span>`;
+  document.body.prepend(bar);
+  $("#reset-reviews").addEventListener("click", () => {
+    localReviews = {}; saveLocal();
+    if (loaded.review) loadQueue();
+  });
+}
 
 /* ---------- tabs ---------- */
 const loaded = {};

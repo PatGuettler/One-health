@@ -1,0 +1,68 @@
+"""Export the demo as a static site (for GitHub Pages).
+
+Every API response the UI needs is precomputed into JSON files, and the same
+index.html / app.js / styles.css are copied alongside. In static mode the UI
+reads those files instead of calling the server, and a vet's review actions are
+kept in the visitor's browser only.
+
+    python -m onehealth build
+    python -m onehealth export-static site/demo
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import shutil
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+STATIC = Path(__file__).parent / "static"
+
+
+def _slug(s: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
+
+
+def export(out_dir: Path) -> dict:
+    from . import api, review
+    from .vocab import PRODUCTS
+
+    api._db.cache_clear(); api._vault.cache_clear(); api._quality.cache_clear()
+    c = TestClient(api.app)
+    get = lambda path, **params: c.get(path, params=params).raise_for_status().json()  # noqa: E731
+
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    data = out_dir / "data"
+    (data / "queue").mkdir(parents=True)
+    (data / "cases").mkdir()
+    (data / "lots").mkdir()
+
+    def write(rel: str, obj) -> None:
+        (data / rel).write_text(json.dumps(obj, separators=(",", ":")))
+
+    write("overview.json", get("/api/overview"))
+    write("examples.json", get("/api/pipeline/examples", n=3))
+    clinics = get("/api/clinics")
+    write("clinics.json", clinics)
+    write("outcomes.json", list(review.OUTCOMES))
+    n_cases = 0
+    for cl in clinics:
+        queue = get(f"/api/clinics/{cl['clinic_id']}/queue")
+        for case in queue:
+            case["report"] = get(f"/api/cases/{case['case_id']}/report")
+        n_cases += len(queue)
+        write(f"queue/{cl['clinic_id']}.json", queue)
+    write("signals.json", get("/api/sponsor/signals"))
+    for p in PRODUCTS:
+        write(f"cases/{_slug(p.name)}.json", get("/api/sponsor/cases", product=p.name))
+        write(f"lots/{_slug(p.name)}.json", get("/api/sponsor/lots", product=p.name))
+
+    shutil.copytree(STATIC, out_dir / "static", ignore=shutil.ignore_patterns("index.html"))
+    html = (STATIC / "index.html").read_text()
+    html = html.replace("<body>", '<body data-static-base="data/">', 1)
+    (out_dir / "index.html").write_text(html)
+    size = sum(f.stat().st_size for f in out_dir.rglob("*") if f.is_file())
+    return {"out": str(out_dir), "clinic_cases": n_cases, "bytes": size}

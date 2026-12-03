@@ -3,6 +3,7 @@
     python -m onehealth build   # generate synthetic export, run pipeline, simulate reviews
     python -m onehealth eval    # extraction accuracy + privacy leak scan
     python -m onehealth serve   # web demo at http://127.0.0.1:8000
+    python -m onehealth export-static site/demo   # static demo for GitHub Pages
 """
 
 from __future__ import annotations
@@ -45,6 +46,8 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--seed", type=int, default=7)
     b.add_argument("--patients", type=int, default=1600)
     sub.add_parser("eval")
+    x = sub.add_parser("export-static")
+    x.add_argument("out", nargs="?", default="site/demo")
     s = sub.add_parser("serve")
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=8000)
@@ -56,6 +59,11 @@ def main(argv: list[str] | None = None) -> int:
         res = run_eval()
         print(json.dumps(res, indent=2))
         return 1 if res["privacy"]["leaks"] else 0
+    elif args.cmd == "export-static":
+        from pathlib import Path
+
+        from .export_static import export
+        print(json.dumps(export(Path(args.out)), indent=2))
     elif args.cmd == "serve":
         import uvicorn
         if not (config.DATA_DIR / "analytics.db").exists():

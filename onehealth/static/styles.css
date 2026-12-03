@@ -162,3 +162,10 @@ dialog::backdrop { background: rgb(0 0 0 / .4); }
   h1 { font-size: 1.35rem; }
   .bars { width: 110px; }
 }
+
+/* Static (GitHub Pages) mode banner */
+.static-bar { display: flex; justify-content: space-between; gap: .5rem 1rem; flex-wrap: wrap;
+  padding: .5rem 16px; background: var(--surface-2); border-bottom: 1px solid var(--border);
+  font-size: .85rem; color: var(--text-2); }
+.static-bar a, .linkish { color: var(--accent); }
+.linkish { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; }

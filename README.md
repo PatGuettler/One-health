@@ -41,6 +41,10 @@ See [`docs/06-problem-statement-and-feedback-loop.md`](docs/06-problem-statement
 
 A simple project site with the mission, the problem, a silent captioned demo video and a **live interactive demo** (`site/demo/`, runs entirely in the browser on precomputed synthetic data) is in [`site/`](site/). Regenerate the live demo with `python -m onehealth build && python -m onehealth export-static site/demo`. It's deployed by GitHub Actions (`.github/workflows/pages.yml`) to **https://patguettler.github.io/One-health/** once GitHub Pages is enabled (Settings → Pages → Source: **GitHub Actions**). To regenerate the video, see [`scripts/README.md`](scripts/README.md).
 
+## Dog medicine lookup (public, real data)
+
+**https://patguettler.github.io/One-health/owners/** lets anyone search a dog medicine or describe symptoms and see what has been reported to the FDA about other dogs (~1M reports via openFDA). Warning signs come first, then breed and medicine patterns, totals only. Rebuild the data with `python scripts/build_fda_owner_data.py` (cached; ~700 API calls on a cold run). See [`docs/12-public-owner-lookup.md`](docs/12-public-owner-lookup.md).
+
 ## Demo
 
 A working demo of Track A on synthetic data lives in [`onehealth/`](onehealth/): synthetic clinic exports, PII vault and redaction, side-effect extraction, vet review queue with drafted reports, a sponsor dashboard with event rates, and a concept pet-owner lookup (medicine or symptom search with breed trends). All names, products and notes are fictional.

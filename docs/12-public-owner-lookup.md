@@ -4,7 +4,17 @@
 
 **Answer:** Yes, as a free public page with firm limits. It shows **totals only**: no individual records, no clinics, places or dates, and no number under 11. **Warning signs come first.** The detailed, early signal view stays with the paying drug-safety customers and the clinics.
 
-A working concept is in the demo, under the **Pet owners (concept)** tab (`/demo/#owners`). It runs on synthetic data.
+**Live now on real public data:** https://patguettler.github.io/One-health/owners/ uses about 1 million FDA dog adverse-event reports (openFDA). The clinic-data version, with rates against comparable dogs, is a concept in the demo under **Pet owners (concept)** (`/demo/#owners`, synthetic data).
+
+### The live FDA version (what differs)
+
+- **Reports, not rates.** FDA reports have no denominator, so the page compares *shares of reports* (a proportional reporting ratio). Example: a sign's share of a medicine's reports vs its share of reports for all other dog medicines, and a breed's share of reports with a sign vs its share of all dog reports.
+- **Flag rule.** At least 1.5× and a 95% lower bound above 1. With a million reports almost any difference is statistically significant, so an effect-size floor is needed.
+- **Medicines by active ingredient** (39 common ones), any product containing it. Brand names are search aids only. FDA redacts many brand names in the data.
+- **15 owner-level signs** mapped to VeDDRA terms, plus pairs among the 8 most common, for breed patterns.
+- Numbers under 11 and breeds with fewer than 500 dog reports overall are not shown.
+- Known biases are stated on the page: under-reporting, reporting by popularity and time on market, indication bias (anti-nausea medicine with vomiting), and no proof of causation.
+- Built by `scripts/build_fda_owner_data.py` into `site/owners/data/fda.json` (static, no server). Rebuild monthly.
 
 ## Why do it
 

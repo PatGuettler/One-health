@@ -199,3 +199,5 @@ dialog::backdrop { background: rgb(0 0 0 / .4); }
 .tag-usual { color: var(--text-2); font-size: .8rem; }
 @media (max-width: 760px) { .hbars { grid-template-columns: minmax(90px, 130px) 1fr auto; font-size: .82rem; } }
 .panel h4 { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); margin: 1rem 0 .3rem; }
+details.method { margin: -4px 0 14px; }
+details.method summary { cursor: pointer; color: var(--muted, #5b636e); font-size: .9rem; }

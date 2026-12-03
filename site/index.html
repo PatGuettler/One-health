@@ -4,193 +4,229 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>One Health Signals</title>
-<meta name="description" content="Make every animal's medical record count toward safer medicines, without exposing anyone's identity.">
+<meta name="description" content="Drug-safety signals from the records vet clinics already keep. Nothing new for the clinic to do.">
 <meta property="og:title" content="One Health Signals">
-<meta property="og:description" content="Drug-safety signals from veterinary clinic records.">
+<meta property="og:description" content="Drug-safety signals from the records vet clinics already keep.">
 <meta property="og:image" content="media/poster.jpg">
 <style>
   :root {
     color-scheme: light;
     --bg: #ffffff; --soft: #f5f6f8; --line: #e3e6ea;
     --text: #17191c; --muted: #5b636e; --accent: #1b64be; --on-accent: #ffffff;
+    --a-soft: #e8f0fb; --hit: #c62f30; --dot: #d5d9de;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       color-scheme: dark;
       --bg: #121416; --soft: #1b1e22; --line: #2c3036;
       --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e;
+      --a-soft: #172538; --hit: #f07172; --dot: #3a3f46;
     }
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
     --bg: #121416; --soft: #1b1e22; --line: #2c3036;
     --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e;
+    --a-soft: #172538; --hit: #f07172; --dot: #3a3f46;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text);
-    font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   .wrap { max-width: 960px; margin: 0 auto; padding: 0 16px; }
-  header.top { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; }
+  header.top { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; gap: 12px; flex-wrap: wrap; }
   .mark { font-weight: 700; letter-spacing: -.01em; }
   .mark span { color: var(--accent); }
   a { color: var(--accent); }
   .link { color: var(--muted); text-decoration: none; font-size: .95rem; }
   .link:hover { color: var(--text); }
 
-  .hero { padding: 56px 0 40px; }
-  .eyebrow { color: var(--muted); font-size: .9rem; text-transform: uppercase; letter-spacing: .08em; margin: 0 0 12px; }
-  h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.12; letter-spacing: -.02em; margin: 0 0 20px; max-width: 20ch; }
-  .lede { color: var(--muted); font-size: 1.15rem; max-width: 58ch; margin: 0 0 28px; }
+  .hero { padding-top: 48px; padding-bottom: 32px; }
+  h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.12; letter-spacing: -.02em; margin: 0 0 16px; max-width: 18ch; }
+  .lede { color: var(--muted); font-size: 1.15rem; max-width: 46ch; margin: 0 0 24px; }
   .btn { display: inline-block; padding: 12px 20px; border-radius: 10px; text-decoration: none; font-weight: 600;
     background: var(--accent); color: var(--on-accent); }
   .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); margin-left: 8px; }
-  .btn:focus-visible, .link:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .btn:focus-visible, .link:focus-visible, .narrate:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
-  .video { padding-top: 8px; padding-bottom: 12px; }
+  section { padding: 48px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 1.55rem; letter-spacing: -.01em; margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 24px; max-width: 56ch; }
+
+  /* Diagram 1: the gap */
+  .gap { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: center; }
+  .dots { display: grid; grid-template-columns: repeat(10, 18px); gap: 6px; }
+  .dots i { width: 18px; height: 18px; border-radius: 50%; background: var(--dot); }
+  .dots i.r { background: var(--hit); }
+  .gap-key { display: grid; gap: 18px; }
+  .gap-key div { display: flex; gap: 12px; align-items: baseline; }
+  .gap-key b { font-size: 2rem; letter-spacing: -.02em; line-height: 1; min-width: 3.2ch; font-variant-numeric: tabular-nums; }
+  .gap-key span { color: var(--muted); }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+
+  /* Diagram 2: the flow */
+  .flow { display: grid; grid-template-columns: 1fr 40px 1.15fr 40px 1fr; align-items: stretch; }
+  .node { border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: var(--bg); }
+  .node h3 { margin: 0 0 8px; font-size: 1rem; }
+  .node ul { list-style: none; margin: 0; padding: 0; font-size: .93rem; color: var(--muted); }
+  .node li { padding: 3px 0; }
+  .node li::before { content: "·"; color: var(--accent); font-weight: 700; margin-right: 6px; }
+  .node.us { background: var(--a-soft); border-color: var(--accent); }
+  .node.us h3 { color: var(--accent); }
+  .node .tag { display: inline-block; font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--muted); margin-bottom: 4px; }
+  .outs { display: grid; gap: 10px; }
+  .arrow { display: grid; place-items: center; color: var(--muted); }
+  .arrow svg { width: 28px; height: 28px; }
+  .loop { margin: 14px 0 0; display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: .93rem; }
+  .loop svg { flex: none; width: 34px; height: 22px; color: var(--accent); }
+
+  /* Diagram 3: clinic effort */
+  .effort { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .effort > div { padding: 18px; border-left: 1px solid var(--line); }
+  .effort > div:first-child { border-left: 0; }
+  .effort .when { font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .effort .what { font-size: 1.25rem; font-weight: 700; margin: 4px 0 6px; letter-spacing: -.01em; }
+  .effort .how { color: var(--muted); font-size: .93rem; margin: 0; }
+  .meter { height: 6px; border-radius: 3px; background: var(--soft); margin: 12px 0 0; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+  .never { margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .never span { font-size: .88rem; padding: 4px 12px; border-radius: 99px; background: var(--soft); color: var(--muted); }
+  .never span s { text-decoration-color: var(--hit); text-decoration-thickness: 2px; color: var(--text); }
+
   video { width: 100%; border-radius: 14px; border: 1px solid var(--line); background: #000; display: block; }
   video::cue { font-size: 1rem; line-height: 1.4; background: rgb(0 0 0 / .78); color: #fff; }
-  .video-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin: 10px 0 6px; }
+  .video-bar { display: flex; justify-content: flex-end; margin: 10px 0 0; }
   .narrate { font: inherit; font-size: .92rem; font-weight: 600; padding: 7px 14px; border-radius: 99px; cursor: pointer;
     border: 1px solid var(--line); background: var(--soft); color: var(--text); }
   .narrate[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-  .narrate:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-  details { margin-top: 12px; }
-  summary { cursor: pointer; color: var(--muted); font-size: .95rem; }
-  .owner-note { margin: 20px 0 0; color: var(--muted); }
 
-  section { padding: 56px 0; border-top: 1px solid var(--line); }
-  h2 { font-size: 1.6rem; letter-spacing: -.01em; margin: 0 0 12px; }
-  section > .wrap > p { max-width: 62ch; color: var(--muted); }
-  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-top: 24px; }
-  .card { background: var(--soft); border-radius: 12px; padding: 20px; }
-  .card h3 { margin: 0 0 6px; font-size: 1.05rem; }
-  .card p { margin: 0; color: var(--muted); font-size: .97rem; }
-  .card .stat { color: var(--text); font-size: 2.4rem; font-weight: 700; letter-spacing: -.02em; line-height: 1; margin: 0 0 8px; }
-  ol.steps { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 16px;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); counter-reset: s; }
-  ol.steps li { counter-increment: s; }
-  ol.steps li::before { content: counter(s); display: inline-grid; place-items: center; width: 28px; height: 28px;
-    border-radius: 50%; background: var(--soft); color: var(--accent); font-weight: 700; font-size: .9rem; margin-bottom: 8px; }
-  ol.steps b { display: block; }
-  ol.steps span { color: var(--muted); font-size: .95rem; }
-  ul.points { margin: 8px 0 0; padding-left: 1.1rem; color: var(--muted); font-size: .97rem; }
-  ul.points li { margin: 4px 0; }
-  section > .wrap > p.mission { color: var(--text); font-size: clamp(1.4rem, 3.4vw, 2rem); line-height: 1.3; letter-spacing: -.01em; max-width: 30ch; margin: 0 0 24px; }
+  .lookup { display: flex; justify-content: space-between; align-items: center; gap: 16px 24px; flex-wrap: wrap;
+    background: var(--soft); border-radius: 14px; padding: 22px; }
+  .lookup p { margin: 0; color: var(--muted); max-width: 50ch; }
+  .lookup b { color: var(--text); display: block; font-size: 1.15rem; margin-bottom: 2px; }
   footer { border-top: 1px solid var(--line); padding: 28px 0 48px; color: var(--muted); font-size: .9rem; }
-  @media (max-width: 560px) { .btn.ghost { margin: 10px 0 0; } }
+  footer .row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+  @media (max-width: 760px) {
+    .flow { grid-template-columns: 1fr; }
+    .arrow { height: 36px; }
+    .arrow svg { transform: rotate(90deg); }
+    .effort { grid-template-columns: 1fr; }
+    .effort > div { border-left: 0; border-top: 1px solid var(--line); }
+    .effort > div:first-child { border-top: 0; }
+  }
+  @media (max-width: 560px) {
+    .gap { grid-template-columns: 1fr; }
+    .dots { grid-template-columns: repeat(10, 1fr); max-width: 300px; }
+    .dots i { width: auto; aspect-ratio: 1; height: auto; }
+    .btn.ghost { margin: 10px 0 0; }
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
     <div class="mark"><span>◎</span> One Health Signals</div>
-    <nav><a class="link" href="owners/">Animal medicine lookup</a> &nbsp;·&nbsp; <a class="link" href="app/">App</a> &nbsp;·&nbsp; <a class="link" href="https://github.com/PatGuettler/One-health">GitHub</a></nav>
+    <nav><a class="link" href="owners/">Animal medicine lookup</a> &nbsp;·&nbsp; <a class="link" href="app/">App</a></nav>
   </header>
 </div>
 
 <main>
   <div class="wrap hero">
-    <p class="eyebrow">Our mission</p>
-    <h1>Make every animal’s medical record count toward safer medicines.</h1>
-    <p class="lede">Without exposing anyone’s identity. One Health Signals turns the notes vets already write into
-      drug-safety evidence. It catches the side effects that never get reported and gives drug-safety teams real
-      event rates.</p>
+    <h1>Every animal’s record, counted toward safer medicines.</h1>
+    <p class="lede">We find drug side effects in the notes vets already write. Clinics change nothing.</p>
     <a class="btn" href="app/">Open the app</a><a class="btn ghost" href="#demo">Watch the video</a>
-  </div>
-
-  <div class="wrap video" id="demo">
-    <video controls muted playsinline preload="metadata" poster="media/poster.jpg"
-           aria-label="One Health Signals product walkthrough with captions">
-      <source src="media/demo.webm" type="video/webm">
-      <source src="media/demo.mp4" type="video/mp4">
-      <track kind="captions" src="media/captions.en.vtt" srclang="en" label="English" default>
-      Your browser can’t play this video. <a href="media/demo.mp4">Download it</a>.
-    </video>
-    <div class="video-bar">
-      <button class="narrate" id="narrate" type="button" aria-pressed="false" hidden>🔇 Narration off</button>
-    </div>
   </div>
 
   <section id="problem">
     <div class="wrap">
-      <h2>The problem</h2>
-      <p>Animals can’t describe side effects. Owners rarely link a new symptom to a drug given weeks earlier.
-        Vets are too busy to file reports. So most harm from veterinary drugs is written down in a chart and never counted.</p>
-      <div class="grid">
-        <div class="card"><p class="stat">~90%</p><p>of suspected drug reactions in vet records are never reported.</p></div>
-        <div class="card"><p class="stat">Counts</p><p>not rates. Voluntary reports have no denominator, so no one can say how often harm really happens.</p></div>
-        <div class="card"><p class="stat">Late</p><p>detection, or overreaction, because a real problem looks the same as noise.</p></div>
+      <h2>Most side effects never leave the chart</h2>
+      <p class="sub">Of every 100 suspected drug reactions written in vet records:</p>
+      <div class="gap">
+        <div class="dots" role="img" aria-label="100 dots: about 90 grey for reactions never reported, about 10 red for reactions reported"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="r"></i><i class="r"></i><i class="r"></i><i class="r"></i><i class="r"></i><i class="r"></i><i class="r"></i><i class="r"></i><i class="r"></i><i class="r"></i></div>
+        <div class="gap-key">
+          <div><b>~90</b><span><i class="sw" style="background:var(--dot)"></i>stay in the chart. Never reported.</span></div>
+          <div><b>~10</b><span><i class="sw" style="background:var(--hit)"></i>reach the drug maker or FDA, often missing dose, timing or outcome.</span></div>
+          <div><b>0</b><span>tell anyone how many animals got the drug, so nobody can say how often harm happens.</span></div>
+        </div>
       </div>
-    </div>
-  </section>
-
-  <section id="why">
-    <div class="wrap">
-      <h2>Why it matters</h2>
-      <p>In late 2024, the FDA warned vets about neurologic signs, other side effects and deaths reported in dogs given
-        a widely used arthritis drug. The agency said the link wasn’t proven and that under-reporting was likely.
-        A drug maker, a regulator, thousands of vets and millions of owners all had the same question:
-        <strong>how often does this actually happen?</strong></p>
-      <p>Nobody could answer it. The answer already exists in clinic records.</p>
     </div>
   </section>
 
   <section id="how">
     <div class="wrap">
       <h2>How it works</h2>
-      <ol class="steps">
-        <li><b>Ingest</b><span>The records clinics already keep: notes, patients and every dose.</span></li>
-        <li><b>Protect</b><span>Identities go to a locked vault. Notes are scrubbed and dates shifted.</span></li>
-        <li><b>Detect</b><span>Side effects in the notes are found and linked to recent doses.</span></li>
-        <li><b>Confirm</b><span>The vet reviews each case and gets a drafted report.</span></li>
-        <li><b>Measure</b><span>Rates after each drug vs. similar animals that weren’t dosed.</span></li>
-      </ol>
-    </div>
-  </section>
-
-  <section id="who">
-    <div class="wrap">
-      <h2>What each side gets</h2>
-      <div class="grid">
-        <div class="card">
-          <h3>Drug-safety teams</h3>
-          <ul class="points">
-            <li>Event rates with real denominators, not just counts</li>
-            <li>Earlier detection of what never gets reported</li>
-            <li>Vet-confirmed cases with the source sentence</li>
-            <li>Breakdown by manufacturing lot</li>
-            <li>Never receives an identity</li>
-          </ul>
+      <p class="sub">We connect to the practice software the clinic already uses. Everything else happens on our side.</p>
+      <div class="flow">
+        <div class="node">
+          <span class="tag">Clinic, as today</span>
+          <h3>Practice software</h3>
+          <ul><li>Visit notes</li><li>Patients</li><li>Every dose given</li></ul>
         </div>
-        <div class="card">
-          <h3>Vets and clinics</h3>
-          <ul class="points">
-            <li>One-click drafted side-effect reports</li>
-            <li>No new data entry; works from existing notes</li>
-            <li>Identities stay under the clinic’s control</li>
-            <li>Free, with practice benchmarks</li>
-            <li>A real contribution to safer drugs</li>
-          </ul>
+        <div class="arrow" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h19M17 8l6 6-6 6"/></svg></div>
+        <div class="node us">
+          <span class="tag">One Health Signals</span>
+          <h3>Automatic</h3>
+          <ul><li>Identities locked away</li><li>Side effects found in notes</li><li>Linked to recent doses</li><li>Rates vs similar animals</li></ul>
+        </div>
+        <div class="arrow" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h19M17 8l6 6-6 6"/></svg></div>
+        <div class="outs">
+          <div class="node"><h3>Drug-safety teams</h3><ul><li>Real rates, not just counts</li><li>Never see an identity</li></ul></div>
+          <div class="node"><h3>FDA</h3><ul><li>Complete, vet-confirmed reports</li></ul></div>
         </div>
       </div>
-      <p class="owner-note"><strong>For anyone with an animal: <a href="owners/">Is this happening to other animals?</a></strong>
-        Search any medicine or describe what you’re seeing, for dogs, cats, horses, livestock and more. Warning signs come first.
-        Then you see what has been reported to the FDA: how cases turned out, breeds and medicines that show up more than usual,
-        and reports over time. Built on all 1.4 million FDA animal reports.</p>
+      <p class="loop"><svg viewBox="0 0 34 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M30 4v6a6 6 0 0 1-6 6H6M11 11l-5 5 5 5"/></svg>
+        Only when we find a likely case does the vet hear from us: one click to confirm, with the report already filled in.</p>
     </div>
   </section>
 
-  <section id="mission">
+  <section id="clinic">
     <div class="wrap">
-      <p class="mission">Every animal’s record, counted. No one’s identity, exposed.</p>
-      <p>We’re looking for drug-safety teams and independent clinics to pilot with.</p>
-      <a class="btn" href="app/">Open the app</a><a class="btn ghost" href="https://github.com/PatGuettler/One-health">See the project on GitHub</a>
+      <h2>What the clinic does</h2>
+      <p class="sub">Almost nothing. No new software, no new steps, no data entry.</p>
+      <div class="effort">
+        <div><span class="when">Once</span><p class="what">Say yes</p><p class="how">We set up a read-only link to your practice software. About an hour, done by us.</p><div class="meter"><i style="width:12%"></i></div></div>
+        <div><span class="when">Every day</span><p class="what">Nothing</p><p class="how">Keep writing notes the way you do now.</p><div class="meter"><i style="width:0"></i></div></div>
+        <div><span class="when">A few times a month</span><p class="what">One click</p><p class="how">Confirm or dismiss a flagged case, in your inbox or your software. Skipping is fine.</p><div class="meter"><i style="width:6%"></i></div></div>
+      </div>
+      <div class="never" aria-label="What clinics never do">
+        <span><s>New software to learn</s></span><span><s>Forms to fill</s></span><span><s>Duplicate entry</s></span><span><s>Sharing client identities</s></span><span><s>Cost</s></span>
+      </div>
+    </div>
+  </section>
+
+  <section id="demo">
+    <div class="wrap">
+      <h2>See it</h2>
+      <p class="sub">2½ minutes, with captions.</p>
+      <video controls muted playsinline preload="metadata" poster="media/poster.jpg"
+             aria-label="One Health Signals product walkthrough with captions">
+        <source src="media/demo.webm" type="video/webm">
+        <source src="media/demo.mp4" type="video/mp4">
+        <track kind="captions" src="media/captions.en.vtt" srclang="en" label="English" default>
+        Your browser can’t play this video. <a href="media/demo.mp4">Download it</a>.
+      </video>
+      <div class="video-bar">
+        <button class="narrate" id="narrate" type="button" aria-pressed="false" hidden>🔇 Narration off</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="owners">
+    <div class="wrap">
+      <div class="lookup">
+        <p><b>Have an animal on a medicine?</b>Search it, or describe what you’re seeing. Any species, all 1.4 million FDA reports.</p>
+        <a class="btn" href="owners/">Animal medicine lookup</a>
+      </div>
     </div>
   </section>
 </main>
 
 <footer>
-  <div class="wrap">One Health Signals</div>
+  <div class="wrap row">
+    <span>One Health Signals</span>
+    <span>Piloting with drug-safety teams and independent clinics.</span>
+  </div>
 </footer>
 <script>
 /* Optional narration: reads each caption aloud with the browser's speech

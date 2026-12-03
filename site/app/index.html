@@ -27,21 +27,17 @@
   <!-- OVERVIEW -->
   <section id="tab-overview" class="tab active">
     <div class="hero">
-      <h1>Every vet visit already records whether a drug caused harm.<br>Almost none of it is ever reported.</h1>
-      <p class="lede">About 90% of suspected adverse drug reactions in veterinary records are never reported.
-        Drug-safety teams see a trickle of voluntary reports with no denominator, so they can't tell
-        a real problem from noise. One Health Signals reads the records clinics already keep, strips
-        identities on the way in, helps vets report in one click, and gives safety teams real event
-        <em>rates</em>.</p>
+      <h1>Side effects vets already write down, counted.</h1>
+      <p class="lede">From the clinic's existing records. Identities stripped on the way in. Nothing new for the clinic to do.</p>
     </div>
     <div class="kpis" id="kpis"></div>
     <h2>How it works</h2>
     <ol class="steps">
-      <li><b>Ingest</b><span>Practice-software export or connector. Notes, patients and every dose (billing/Rx lines).</span></li>
-      <li><b>Protect</b><span>Identities go to an isolated vault. Notes are redacted and dates shifted. Microchips are hashed to link the same animal across clinics.</span></li>
-      <li><b>Detect</b><span>Find affirmed side effects in the notes (not "no vomiting", not "monitor for"), linked to doses in the prior 30 days.</span></li>
-      <li><b>Confirm</b><span>The vet reviews each suspected case and gets a drafted report to submit.</span></li>
-      <li><b>Measure</b><span>Rates among dosed animals vs. comparable undosed rechecks. Flags real signals, not noise.</span></li>
+      <li><b>Connect</b><span>Read-only link to the practice software</span></li>
+      <li><b>Protect</b><span>Identities locked away</span></li>
+      <li><b>Detect</b><span>Side effects found in notes, linked to doses</span></li>
+      <li><b>Confirm</b><span>Vet clicks yes or no</span></li>
+      <li><b>Measure</b><span>Rates vs similar undosed animals</span></li>
     </ol>
     <h2>Quality</h2>
     <div class="quality" id="quality"></div>
@@ -50,8 +46,7 @@
   <!-- PRIVACY -->
   <section id="tab-privacy" class="tab">
     <h2>What leaves the clinic, and what doesn't</h2>
-    <p class="lede small">Left: a raw note as it sits in the clinic's records (identifiers highlighted).
-      Right: what the analytics tier stores. Dates are shifted per animal, so intervals between events are kept.</p>
+    <p class="lede small">Left: the clinic's note. Right: what we keep.</p>
     <div class="legend-row" id="pii-legend"></div>
     <div id="examples"></div>
   </section>
@@ -61,8 +56,7 @@
     <div class="row-between">
       <div>
         <h2>Vet review queue</h2>
-        <p class="lede small">The vet sees their own patients by name. That's their record, and every lookup is audit-logged.
-          Nobody outside the clinic sees these identities.</p>
+        <p class="lede small">Only the clinic sees names. One click per case.</p>
       </div>
       <label class="select">Clinic
         <select id="clinic-select"></select>
@@ -75,9 +69,10 @@
   <!-- SPONSOR -->
   <section id="tab-sponsor" class="tab">
     <h2>Safety signals by product</h2>
-    <p class="lede small">De-identified. Rate = share of visits 1–30 days after a dose that mention the event.
-      Background = same measure in comparable rechecks with no dose. Signal = rate ratio's lower 95% bound above 1
-      with at least 3 cases. A screening flag, not proof of causation.</p>
+    <p class="lede small">Rate after a dose vs similar animals without one. No identities.</p>
+    <details class="method"><summary>How a signal is flagged</summary>
+      <p class="lede small">Rate = share of visits 1–30 days after a dose that mention the event. Background = same measure in comparable rechecks with no dose.
+      Signal = rate ratio's lower 95% bound above 1, with at least 3 cases. A screening flag, not proof of causation.</p></details>
     <div class="chips" id="product-chips" role="tablist"></div>
     <div id="product-summary" class="product-summary"></div>
     <div class="viz-legend" aria-hidden="true">

@@ -1,13 +1,39 @@
-# 14 · Clinic agent: pull data, send reports, stay out of the way
+# 14 · Clinic agent: every record area, verified owners, reports out
 
 **Goal:** read what clinics already record and send vet-confirmed reports to the drug maker and the FDA, with no new work for staff and no noticeable load on their systems. Privacy summary for clinics: [site/privacy](../site/privacy/index.html).
 
 ```
+Verified owners & caregivers ──(code to contact on file)──┐
+                                                          ▼
 Practice software ──read-only──► agent (at the clinic)
                                    ├─ vault: names, contacts, raw notes, real dates (never leaves)
                                    ├─ de-identified analytics ──────────────► drug-safety analytics
                                    └─ outbox: vet-confirmed reports ────────► drug maker, FDA
 ```
+
+## What we read
+
+Every area the clinic gives us access to, not just notes:
+
+| Area | How events are found |
+| :--- | :--- |
+| Visit notes | Rule-based extractor with negation, hypothetical and history handling |
+| Doses, prescriptions, dispenses, vaccines (with lots) | The exposures every event is linked to |
+| Lab results | Outside the lab's own reference range, by test family: liver enzymes, kidney values, platelets, neutrophils, red cells, glucose (`findings.py`) |
+| Weights and vitals | Weight down 10% or more within 60 days; temperature 39.7 °C or higher |
+| Diagnoses and problem lists | Same extractor as notes, after redaction |
+| Documents (referrals, discharge summaries, imaging and lab reports, callbacks) | Same extractor as notes, after redaction |
+| Verified owners and caregivers | What they report, plus weights and temperatures; same redaction and extractor |
+
+Findings from non-note areas become cases like note mentions. If one repeats a note case for the same animal, dose and event, it's not added again, so there is one report per reaction. Rates in the sponsor view still use visits only; adding the other areas to the rate maths is the next analytics step.
+
+## Verified outside users (`onehealth/linked.py`)
+
+- **Owner:** enters the clinic and patient ID, or a microchip (which links that animal at every clinic). A 6-digit code goes to the phone or email **the clinic has on file**, never to what was typed. The response is the same whether or not anything matched.
+- **Caregiver** (sitter, breeder, groomer, trainer, another vet): invited by a verified owner; the code goes to the invitee. The link records who vouched. The owner can remove it.
+- Codes are keyed hashes, expire after 15 minutes and lock after 5 tries. Every request, link, removal and report is in the audit log.
+- Reports are stored clinic-side with who sent them; analytics gets only the redacted, coded finding. Cases from linked users are marked low confidence and owner- or caregiver-reported in the vet's queue. A report the vet confirms goes out with the vet as reporter.
+- No clinic staff time: verification uses the contact details already on file.
 
 ## Code
 
@@ -30,6 +56,8 @@ Two routes, both supported by the outbox:
 2. **Direct to the FDA.** Requires our own Gateway account and an AS2 client. `FolderSink` drops each report into the client's outbound folder.
 
 ## Not built yet
+
+- **Owner app and API endpoints** for linking and reporting (the logic and tests exist; a code-sending service and screens don't).
 
 - **HL7 ICSR XML serializer** for the Gateway, validated against CVM's published schema and vocabulary files and tested on the FDA test gateway. Today the payload is GL42-shaped JSON.
 - **Official VeDDRA codes and dose.** Event terms are VeDDRA-style names; dose isn't in the demo data.

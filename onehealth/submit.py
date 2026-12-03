@@ -63,12 +63,16 @@ def build_payload(db, vault: Vault, case_id: int, reporter_name: str | None = No
     c = db.execute("""
         SELECT c.*, p.species, p.breed, p.sex, v.age_years
         FROM cases c JOIN patients p ON p.patient_token = c.patient_token
-        JOIN visits v ON v.visit_token = c.visit_token WHERE c.case_id=?""", (case_id,)).fetchone()
+        LEFT JOIN visits v ON v.visit_token = c.visit_token WHERE c.case_id=?""", (case_id,)).fetchone()
     if c is None:
         raise KeyError(case_id)
-    visit = vault.visit(c["visit_token"])           # real date, clinic side only
-    clinic = vault.clinic(visit["clinic_id"])
-    seen = date.fromisoformat(visit["visit_date"])
+    src = vault.source(c["visit_token"])            # real date, clinic side only
+    clinic = vault.clinic(src["clinic_id"])
+    seen = date.fromisoformat(src["date"])
+    age = c["age_years"]
+    if age is None:                                  # non-visit record: work it out clinic-side
+        b = date.fromisoformat(vault.patient_at_clinic(src["clinic_id"], src["local_patient_id"])["birthdate"])
+        age = seen.year - b.year - ((seen.month, seen.day) < (b.month, b.day))
     exposed = seen - timedelta(days=c["days_since_dose"])
     onset = exposed + timedelta(days=c["onset_days"]) if c["onset_days"] is not None else None
     prod = PRODUCTS_BY_NAME.get(c["product"].lower())
@@ -80,7 +84,7 @@ def build_payload(db, vault: Vault, case_id: int, reporter_name: str | None = No
         "reporter": {"type": "Veterinarian", "name": reporter_name or "Attending veterinarian",
                      "organisation": clinic["name"], "state": clinic["state"], "country": "US"},
         "animal": {"species": c["species"], "breed": c["breed"], "sex": c["sex"],
-                   "age_years": c["age_years"], "number_treated": 1, "number_affected": 1},
+                   "age_years": age, "number_treated": 1, "number_affected": 1},
         "product": {"name": c["product"], "lot": c["lot"],
                     "route": prod.route if prod else None,
                     "first_exposure": exposed.isoformat(), "last_exposure": exposed.isoformat()},
@@ -90,6 +94,10 @@ def build_payload(db, vault: Vault, case_id: int, reporter_name: str | None = No
                   "outcome": OUTCOME_GL42.get(c["outcome"] or "Unknown", "Unknown"),
                   "serious": c["outcome"] == "Died/euthanised"},
         "narrative": c["sentence"],
+        "source": {"note": "Veterinary record", "lab": "Laboratory result", "vital": "Recorded vital sign",
+                   "diagnosis": "Diagnosis", "document": "Clinical document",
+                   "linked_user": "Reported by a verified owner or caregiver, confirmed by the veterinarian"
+                   }.get(c["source"] or "note", "Veterinary record"),
     }
 
 

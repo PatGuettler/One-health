@@ -36,6 +36,9 @@ CREATE TABLE IF NOT EXISTS patients (
 CREATE TABLE IF NOT EXISTS visits (
   visit_token TEXT PRIMARY KEY, visit_id TEXT, clinic_id TEXT, local_patient_id TEXT,
   visit_date TEXT, raw_note TEXT);
+CREATE TABLE IF NOT EXISTS records (
+  record_token TEXT PRIMARY KEY, kind TEXT, record_id TEXT, clinic_id TEXT,
+  local_patient_id TEXT, record_date TEXT, raw TEXT, user_id TEXT);
 CREATE TABLE IF NOT EXISTS audit_log (
   seq INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, actor TEXT, action TEXT,
   detail TEXT, prev_hash TEXT, hash TEXT);
@@ -107,6 +110,18 @@ class Vault:
     def visit(self, visit_tok: str) -> sqlite3.Row | None:
         return self.db.execute("SELECT * FROM visits WHERE visit_token=?", (visit_tok,)).fetchone()
 
+    def source(self, tok: str) -> dict | None:
+        """The real (clinic-side) source of a case: a visit note or any other record."""
+        v = self.visit(tok)
+        if v is not None:
+            return {"kind": "note", "clinic_id": v["clinic_id"], "local_patient_id": v["local_patient_id"],
+                    "date": v["visit_date"], "text": v["raw_note"], "user_id": None}
+        r = self.db.execute("SELECT * FROM records WHERE record_token=?", (tok,)).fetchone()
+        if r is None:
+            return None
+        return {"kind": r["kind"], "clinic_id": r["clinic_id"], "local_patient_id": r["local_patient_id"],
+                "date": r["record_date"], "text": r["raw"], "user_id": r["user_id"]}
+
     def patient_at_clinic(self, clinic_id: str, local_id: str) -> sqlite3.Row | None:
         return self.db.execute(
             "SELECT p.*, o.first AS owner_first, o.last AS owner_last, o.phone AS owner_phone "
@@ -122,4 +137,6 @@ class Vault:
             vals += [r["first"], r["last"], r["phone"], r["email"], r["address"]]
         for r in self.db.execute("SELECT name, microchip, local_id FROM patients"):
             vals += [r["name"], r["local_id"]] + ([r["microchip"]] if r["microchip"] else [])
+        if self.db.execute("SELECT 1 FROM sqlite_master WHERE name='users'").fetchone():
+            vals += [r[0] for r in self.db.execute("SELECT contact FROM users")]
         return sorted({v for v in vals if v})

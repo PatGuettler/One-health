@@ -64,7 +64,7 @@
   .sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
 
   /* Diagram 2: the flow */
-  .flow { display: grid; grid-template-columns: 1fr 40px 1.15fr 40px 1fr; align-items: stretch; }
+  .flow { display: grid; grid-template-columns: 1.2fr 40px 1fr 40px 1fr; align-items: center; }
   .node { border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: var(--bg); }
   .node h3 { margin: 0 0 8px; font-size: 1rem; }
   .node ul { list-style: none; margin: 0; padding: 0; font-size: .93rem; color: var(--muted); }
@@ -74,7 +74,8 @@
   .node.us h3 { color: var(--accent); }
   .node .tag { display: inline-block; font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
     color: var(--muted); margin-bottom: 4px; }
-  .outs { display: grid; gap: 10px; }
+  .outs, .ins { display: grid; gap: 10px; }
+  .node ul.two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
   .arrow { display: grid; place-items: center; color: var(--muted); }
   .arrow svg { width: 28px; height: 28px; }
   .loop { margin: 14px 0 0; display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: .93rem; }
@@ -137,7 +138,7 @@
 <main>
   <div class="wrap hero">
     <h1>Every animal’s record, counted toward safer medicines.</h1>
-    <p class="lede">We find drug side effects in the notes vets already write. Clinics change nothing.</p>
+    <p class="lede">We find drug side effects across the whole record clinics already keep, plus what verified owners see at home. Clinics change nothing.</p>
     <a class="btn" href="app/">Open the app</a><a class="btn ghost" href="#demo">Watch the video</a>
   </div>
 
@@ -161,16 +162,23 @@
       <h2>How it works</h2>
       <p class="sub">A small agent at the clinic reads the practice software and removes identities before anything leaves.</p>
       <div class="flow">
-        <div class="node">
-          <span class="tag">Clinic, as today</span>
-          <h3>Practice software</h3>
-          <ul><li>Visit notes</li><li>Patients</li><li>Every dose given</li></ul>
+        <div class="ins">
+          <div class="node">
+            <span class="tag">Clinic, as today</span>
+            <h3>Practice software</h3>
+            <ul class="two"><li>Notes</li><li>Doses &amp; vaccines</li><li>Prescriptions</li><li>Lab results</li><li>Weights &amp; vitals</li><li>Diagnoses</li><li>Referrals</li><li>Documents</li></ul>
+          </div>
+          <div class="node">
+            <span class="tag">Verified, linked to the animal</span>
+            <h3>Owners &amp; caregivers</h3>
+            <ul><li>What they see at home</li><li>Weights, temperatures</li></ul>
+          </div>
         </div>
         <div class="arrow" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h19M17 8l6 6-6 6"/></svg></div>
         <div class="node us">
           <span class="tag">At the clinic</span>
           <h3>One Health agent</h3>
-          <ul><li>Identities locked away</li><li>Side effects found in notes</li><li>Linked to recent doses</li><li>Rates vs similar animals</li></ul>
+          <ul><li>Identities locked away</li><li>Side effects found in every area</li><li>Linked to recent doses</li><li>Rates vs similar animals</li></ul>
         </div>
         <div class="arrow" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h19M17 8l6 6-6 6"/></svg></div>
         <div class="outs">

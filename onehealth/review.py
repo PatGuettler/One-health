@@ -39,15 +39,16 @@ def clinic_queue(db, vault: Vault, clinic_id: str, actor: str = "vet") -> list[d
                       (clinic["clinic_token"],)).fetchall()
     out = []
     for r in rows:
-        v = vault.visit(r["visit_token"])
+        v = vault.source(r["visit_token"])
         pat = vault.patient_at_clinic(v["clinic_id"], v["local_patient_id"]) if v else None
         out.append({
             **dict(r),
             "patient_name": pat["name"] if pat else None,
             "patient_id": pat["local_id"] if pat else None,
             "owner": f"{pat['owner_first']} {pat['owner_last']}" if pat else None,
-            "visit_date": v["visit_date"] if v else None,
-            "raw_note": v["raw_note"] if v else None,
+            "visit_date": v["date"] if v else None,
+            "raw_note": v["text"] if v else None,
+            "record_kind": v["kind"] if v else None,
         })
     vault.audit(actor, "view_clinic_queue", {"clinic_id": clinic_id, "cases": len(out)})
     return out

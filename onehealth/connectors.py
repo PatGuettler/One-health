@@ -1,5 +1,10 @@
 """Hooks that read a clinic's practice software without slowing it down.
 
+They read every area we're given access to, not just notes: patients and
+owners, visit notes, every dose, prescription, dispense and vaccine, lab
+results, weights and vitals, diagnoses, and documents (referrals, discharge
+summaries, imaging and lab reports, callback notes).
+
 Every connector is read-only and incremental. It fetches only what changed
 since the last run, in small pages, at a capped and self-adjusting rate, and
 only inside the clinic's allowed hours. It hands back a ``Dataset`` batch for
@@ -27,12 +32,17 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable
 
+from .records import Diagnosis, Document, LabResult, Vital
 from .synth import Administration, Clinic, Dataset, Owner, Patient, Visit
 
+# Every area of the record we read. Administrations cover every dose,
+# prescription, dispense and vaccine line (with lot numbers from invoices).
 TABLES: dict[str, type] = {"clinics": Clinic, "owners": Owner, "patients": Patient,
-                           "visits": Visit, "administrations": Administration}
-# Load order matters inside one batch: visits need their patient and clinic.
-ORDER = ("clinics", "owners", "patients", "visits", "administrations")
+                           "visits": Visit, "administrations": Administration,
+                           "labs": LabResult, "vitals": Vital, "diagnoses": Diagnosis,
+                           "documents": Document}
+# Load order matters inside one batch: everything else needs its patient and clinic.
+ORDER = tuple(TABLES)
 
 
 # ---- politeness -------------------------------------------------------------
@@ -138,7 +148,9 @@ def to_record(table: str, row: dict, mapping: dict[str, str] | None = None) -> A
             v = [x.strip() for x in v.split(";") if x.strip()]
         if f.name == "microchip" and v in ("", None):
             v = None
-        out[f.name] = v if v is not None or f.name == "microchip" else ""
+        if v is None and f.name != "microchip":
+            v = f.default if isinstance(f.default, str) else ""
+        out[f.name] = v if isinstance(v, (list, type(None))) else str(v)
     return cls(**out)
 
 

@@ -58,6 +58,19 @@
   .arrow { display: grid; place-items: center; color: var(--muted); font-size: .72rem; white-space: nowrap; text-align: center; line-height: 1.2; }
   .arrow svg { width: 26px; height: 26px; }
   .outs { display: grid; gap: 10px; }
+  .left { display: grid; gap: 0; }
+  .people { display: grid; grid-template-columns: 1fr 64px 1.2fr; align-items: center; padding: 0 18px; }
+  .people .node { grid-column: 3; }
+  .people .up { grid-column: 3; grid-row: 1; justify-self: center; display: flex; gap: 6px; align-items: center;
+    color: var(--muted); font-size: .72rem; height: 38px; }
+  .people .up svg { width: 20px; height: 20px; }
+  .people .node { grid-row: 2; }
+  .steps { display: grid; gap: 12px; }
+  .row3 { display: grid; grid-template-columns: 110px 1fr 28px 1fr 28px 1fr; gap: 8px; align-items: center; }
+  .row3 .who { font-weight: 700; }
+  .row3 .s { background: var(--soft); border-radius: 10px; padding: 10px 12px; font-size: .92rem; }
+  .row3 .s.ok { background: var(--a-soft); color: var(--text); }
+  .row3 .ar { color: var(--muted); text-align: center; }
   .out .what { display: block; font-size: .8rem; color: var(--muted); margin-top: 6px; border-top: 1px solid var(--line); padding-top: 6px; }
   svg.ic { width: 16px; height: 16px; flex: none; }
 
@@ -88,6 +101,14 @@
     .arrow { height: 40px; }
     .arrow svg { transform: rotate(90deg); }
     .split { grid-template-columns: 1fr; }
+    .people { grid-template-columns: 1fr; padding: 0; }
+    .people .node, .people .up { grid-column: 1; }
+    .left > .people { order: -1; margin-bottom: 14px; }
+    .people .node { grid-row: 1; }
+    .people .up { grid-row: 2; }
+    .people .up svg { transform: rotate(180deg); }
+    .row3 { grid-template-columns: 1fr; }
+    .row3 .ar { transform: rotate(90deg); }
     .grid { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
@@ -110,13 +131,19 @@
       <h2>Where the data goes</h2>
       <p class="sub">Our agent runs at your clinic. It does the privacy work before anything leaves the building.</p>
       <div class="map">
+        <div class="left">
         <div class="clinic">
           <span class="label">Your clinic</span>
-          <div class="node"><h3>Practice software</h3><p>Unchanged. We only read.</p></div>
+          <div class="node"><h3>Practice software</h3><p>Unchanged. We only read: notes, doses, labs, vitals, diagnoses, documents.</p></div>
           <div class="arrow" aria-label="read-only"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h19M17 8l6 6-6 6"/></svg><span>read-only</span></div>
           <div class="node agent">
             <h3>One Health agent</h3><p>Removes identities, finds side effects</p>
             <div class="vault"><b><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Local vault</b><span>Names, contacts, raw notes, real dates</span></div>
+          </div>
+        </div>
+          <div class="people">
+            <div class="up"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 24V5M8 11l6-6 6 6"/></svg><span>code to contact on file</span></div>
+            <div class="node"><h3>Verified owners &amp; caregivers</h3><p>Linked to their own animal only. What they report is stored at the clinic.</p></div>
           </div>
         </div>
         <div class="arrow" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h19M17 8l6 6-6 6"/></svg></div>
@@ -140,15 +167,28 @@
             <li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--muted)"><path d='M8 8l8 8M16 8l-8 8'/></svg>Original notes</li>
             <li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--muted)"><path d='M8 8l8 8M16 8l-8 8'/></svg>Real visit dates</li>
             <li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--muted)"><path d='M8 8l8 8M16 8l-8 8'/></svg>Staff names in notes</li>
+            <li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--muted)"><path d='M8 8l8 8M16 8l-8 8'/></svg>Owner and caregiver logins, contacts and what they type</li>
           </ul></div>
         <div class="col"><h3><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M14 7l5 5-5 5"/></svg> Leaves, de-identified</h3>
           <ul>
             <li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--accent)"><path d='M5 12l5 5 9-10'/></svg>Species, breed, sex, age</li>
             <li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--accent)"><path d='M5 12l5 5 9-10'/></svg>Medicine and lot number</li>
             <li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--accent)"><path d='M5 12l5 5 9-10'/></svg>The side effect and its sentence, names removed</li>
+            <li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--accent)"><path d='M5 12l5 5 9-10'/></svg>Lab, weight and temperature changes, as coded events</li>
             <li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--accent)"><path d='M5 12l5 5 9-10'/></svg>Days between dose and side effect</li>
             <li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--accent)"><path d='M5 12l5 5 9-10'/></svg>Region, not address</li>
           </ul></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Who can add to an animal’s record</h2>
+      <p class="sub">Only people verified and linked to that animal. No clinic staff time needed.</p>
+      <div class="steps">
+        <div class="row3"><span class="who">Owner</span><span class="s">Enters patient ID or microchip</span><span class="ar" aria-hidden="true">→</span><span class="s">Code sent to the phone or email <b>the clinic has on file</b></span><span class="ar" aria-hidden="true">→</span><span class="s ok">Linked</span></div>
+        <div class="row3"><span class="who">Caregiver</span><span class="s">Invited by the verified owner</span><span class="ar" aria-hidden="true">→</span><span class="s">Code sent to the invitee</span><span class="ar" aria-hidden="true">→</span><span class="s ok">Linked; owner can remove</span></div>
       </div>
     </div>
   </section>
@@ -161,7 +201,7 @@
         <div class="tile"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><h3>Encrypted</h3><p>In transit and at rest. Outbound connections only; nothing can connect in.</p></div>
         <div class="tile"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><h3>Checked every time</h3><p>Every release is scanned for any known name or number. One match blocks it.</p></div>
         <div class="tile"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><h3>Dates shifted</h3><p>Each animal’s dates move by a fixed secret amount, so timing is kept but real dates aren’t.</p></div>
-        <div class="tile"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/></svg><h3>Every lookup logged</h3><p>Only your own vets can see names, and each view is written to a tamper-evident log.</p></div>
+        <div class="tile"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/></svg><h3>Every lookup logged</h3><p>Only your own vets see names. Every view, link and report is written to a tamper-evident log.</p></div>
         <div class="tile"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 7.5a8 8 0 1 0 11.4 0"/></svg><h3>Yours to stop</h3><p>Turn it off any time. Your copy of the data is deleted.</p></div>
       </div>
     </div>

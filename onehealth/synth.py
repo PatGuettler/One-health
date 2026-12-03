@@ -119,6 +119,10 @@ class Dataset:
     visits: list[Visit]
     administrations: list[Administration]
     truth: dict[str, list[str]]
+    labs: list = field(default_factory=list)
+    vitals: list = field(default_factory=list)
+    diagnoses: list = field(default_factory=list)
+    documents: list = field(default_factory=list)
 
 
 def _phone(r: random.Random) -> str:

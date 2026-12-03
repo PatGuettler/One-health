@@ -37,8 +37,8 @@ from datetime import datetime
 from pathlib import Path
 
 from . import pipeline, store, submit
-from .connectors import (Connector, ExportFolderConnector, Politeness, RestConnector, State,
-                         merge)
+from .connectors import (ORDER, Connector, ExportFolderConnector, Politeness, RestConnector,
+                         State, merge)
 from .vault import Vault
 
 
@@ -88,8 +88,7 @@ def run_once(cfg: dict, now: datetime | None = None, connectors: list[Connector]
 
     batch = merge([c.pull(state) for c in (connectors if connectors is not None
                                            else make_connectors(cfg, p))])
-    stats: dict = {"pulled": {t: len(getattr(batch, t)) for t in
-                              ("clinics", "owners", "patients", "visits", "administrations")}}
+    stats: dict = {"pulled": {t: len(getattr(batch, t)) for t in ORDER}}
     if any(stats["pulled"].values()):
         stats.update(pipeline.ingest(batch, vault, db))
         stats["cases"] = pipeline.build_cases(db)

@@ -31,7 +31,12 @@ CREATE TABLE IF NOT EXISTS cases (
   case_id INTEGER PRIMARY KEY AUTOINCREMENT, visit_token TEXT, patient_token TEXT,
   clinic_token TEXT, product TEXT, lot TEXT, preferred TEXT, soc TEXT, sentence TEXT,
   days_since_dose INTEGER, onset_days INTEGER, confidence TEXT,
-  status TEXT DEFAULT 'suspected', outcome TEXT, reviewed_at TEXT);
+  status TEXT DEFAULT 'suspected', outcome TEXT, reviewed_at TEXT, source TEXT DEFAULT 'note');
+CREATE TABLE IF NOT EXISTS findings (
+  record_token TEXT, patient_token TEXT, clinic_token TEXT, record_date TEXT,
+  source TEXT, preferred TEXT, soc TEXT, detail TEXT,
+  PRIMARY KEY (record_token, preferred));
+CREATE INDEX IF NOT EXISTS ix_findings_patient ON findings(patient_token, record_date);
 CREATE UNIQUE INDEX IF NOT EXISTS ux_exposures ON exposures(visit_token, product, lot, admin_date);
 CREATE INDEX IF NOT EXISTS ix_visits_patient ON visits(patient_token, visit_date);
 CREATE INDEX IF NOT EXISTS ix_exposures_patient ON exposures(patient_token, admin_date);
@@ -43,4 +48,7 @@ def connect(path: Path) -> sqlite3.Connection:
     db = sqlite3.connect(path, check_same_thread=False)
     db.row_factory = sqlite3.Row
     db.executescript(SCHEMA)
+    cols = {r[1] for r in db.execute("PRAGMA table_info(cases)")}
+    if "source" not in cols:  # databases made before record areas were added
+        db.execute("ALTER TABLE cases ADD COLUMN source TEXT DEFAULT 'note'")
     return db

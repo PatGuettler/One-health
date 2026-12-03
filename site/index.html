@@ -195,26 +195,32 @@
 </footer>
 <script>
 /* Optional narration: reads each caption aloud with the browser's speech
-   synthesis. The video itself has no audio. If a line is still being read when
-   the next caption starts, the video waits for it. */
+   synthesis. The video never pauses: each line is sped up to fit the time its
+   caption is on screen, using the voice's measured speaking speed. */
 (() => {
   const video = document.querySelector("video"), btn = document.getElementById("narrate");
   if (!video || !btn || !("speechSynthesis" in window)) return;
   const synth = window.speechSynthesis;
   btn.hidden = false;
-  let on = false, pending = null, heldByUs = false, voice = null;
+  let on = false, voice = null, wps = 2.6;  // words per second at rate 1; calibrated as it plays
   const pickVoice = () => {
     const vs = synth.getVoices().filter((v) => /^en(-|_|$)/i.test(v.lang));
     voice = vs.find((v) => /natural|neural|google|samantha|aria|jenny/i.test(v.name)) || vs.find((v) => v.default) || vs[0] || null;
   };
   pickVoice(); synth.addEventListener?.("voiceschanged", pickVoice);
-  const say = (text) => {
-    const u = new SpeechSynthesisUtterance(text.replace(/’/g, "'"));
+  const say = (text, seconds) => {
+    synth.cancel();
+    const clean = text.replace(/’/g, "'");
+    const words = clean.split(/\s+/).length;
+    const rate = seconds ? Math.min(1.8, Math.max(1.0, words / wps / Math.max(seconds - 0.4, 1))) : 1.05;
+    const u = new SpeechSynthesisUtterance(clean);
     if (voice) u.voice = voice;
-    u.rate = 1.08;
+    u.rate = rate;
+    let t0 = 0;
+    u.onstart = () => { t0 = performance.now(); };
     u.onend = () => {
-      if (pending) { const t = pending; pending = null; say(t); }
-      if (heldByUs) { heldByUs = false; video.play(); }
+      const secs = (performance.now() - t0) / 1000;
+      if (t0 && secs > 0.8) wps = Math.min(4, Math.max(1.8, 0.6 * wps + 0.4 * (words / (secs * rate))));
     };
     synth.speak(u);
   };
@@ -222,22 +228,20 @@
   track.addEventListener("cuechange", () => {
     if (!on || video.paused) return;
     const cue = track.activeCues && track.activeCues[0];
-    if (!cue) return;
-    if (synth.speaking) { pending = cue.text; heldByUs = true; video.pause(); }
-    else say(cue.text);
+    if (cue) say(cue.text, cue.endTime - Math.max(cue.startTime, video.currentTime));
   });
-  const stop = () => { pending = null; synth.cancel(); };
-  video.addEventListener("pause", () => { if (!heldByUs) stop(); });
-  video.addEventListener("seeking", () => { heldByUs = false; stop(); });
+  const stop = () => synth.cancel();
+  video.addEventListener("pause", stop);
+  video.addEventListener("seeking", stop);
   video.addEventListener("ended", stop);
   btn.addEventListener("click", () => {
     on = !on;
     btn.setAttribute("aria-pressed", String(on));
     btn.textContent = on ? "🔊 Narration on" : "🔇 Narration off";
-    stop(); heldByUs = false;
+    stop();
     if (on) {
       const cue = track.activeCues && track.activeCues[0];
-      if (cue && !video.paused) say(cue.text); else say("Narration on.");
+      if (cue && !video.paused) say(cue.text, cue.endTime - video.currentTime); else say("Narration on.");
     }
   });
 })();

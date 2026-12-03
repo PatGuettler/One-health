@@ -23,6 +23,8 @@ See [`docs/06-problem-statement-and-feedback-loop.md`](docs/06-problem-statement
 | [`docs/07-gaps-and-local-deidentification.md`](docs/07-gaps-and-local-deidentification.md) | Honest reassessment: why not to sell standalone de-identification; open gaps (vet drug-safety monitoring, cross-brand product-reaction surveillance); recommended wedge |
 | [`docs/08-execution-plan.md`](docs/08-execution-plan.md) | **Current plan.** Track A (vet drug-safety signals), Track B (household ingredient log), parked items; phases, go/no-go gates, team, metrics, first two weeks |
 | [`docs/09-market-sizing.md`](docs/09-market-sizing.md) | Market sizing for Track A: Librela case, top-down and bottom-up estimates, expansion markets, competition, verdict |
+| [`docs/10-pitch.md`](docs/10-pitch.md) | **Pitch.** Mission, the why, the problem, selling points by audience, demo proof points, 5-minute demo script, objections |
+| [`docs/11-architecture-and-deployment.md`](docs/11-architecture-and-deployment.md) | **Stack and hosting.** Hosted centrally vs at the vet, architecture, demo → pilot → production |
 
 ## Current position (Dec 2026)
 
@@ -34,6 +36,19 @@ See [`docs/06-problem-statement-and-feedback-loop.md`](docs/06-problem-statement
 - **Market (doc 09):** real but niche: ~$45–90M addressable in North America, ~$2–12M a year realistic from drug safety alone. Larger only by expanding into real-world evidence, commercial analytics and insurers.
 - **Viability (judgment-based):** ~35–45% for Track A; to be re-scored at each gate.
 
+## Demo
+
+A working demo of Track A on synthetic data lives in [`onehealth/`](onehealth/): synthetic clinic exports, PII vault and redaction, side-effect extraction, vet review queue with drafted reports, and a sponsor dashboard with event rates. All names, products and notes are fictional.
+
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install -e ".[dev]"
+python -m onehealth build && python -m onehealth serve   # http://127.0.0.1:8000
+pytest
+```
+
+See [`docs/11-architecture-and-deployment.md`](docs/11-architecture-and-deployment.md) for how it becomes a live product.
+
 ## Status
 
-Planning stage. No code yet.
+Demo built (synthetic data only). Next: Phase A0 interviews and the week-6 gate in doc 08.

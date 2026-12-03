@@ -1,0 +1,45 @@
+"""Analytics store: de-identified data only.
+
+Holds tokens, shifted dates, coarse attributes (species, breed, age, region)
+and redacted note text. It must never contain a value from the vault; the
+canary leak test enforces this on every build.
+
+Demo: SQLite. Production: PostgreSQL (OMOP-style core) + DuckDB/ClickHouse for
+cohort analytics.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from pathlib import Path
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS clinics (clinic_token TEXT PRIMARY KEY, region TEXT);
+CREATE TABLE IF NOT EXISTS patients (
+  patient_token TEXT PRIMARY KEY, species TEXT, breed TEXT, sex TEXT, n_clinics INTEGER);
+CREATE TABLE IF NOT EXISTS visits (
+  visit_token TEXT PRIMARY KEY, patient_token TEXT, clinic_token TEXT,
+  visit_date TEXT, age_years INTEGER, note_redacted TEXT, n_redactions INTEGER);
+CREATE TABLE IF NOT EXISTS exposures (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, patient_token TEXT, clinic_token TEXT,
+  visit_token TEXT, product TEXT, lot TEXT, admin_date TEXT);
+CREATE TABLE IF NOT EXISTS mentions (
+  visit_token TEXT, preferred TEXT, soc TEXT, term TEXT, sentence TEXT,
+  product_in_sentence TEXT, temporal_cue INTEGER, onset_days INTEGER,
+  PRIMARY KEY (visit_token, preferred));
+CREATE TABLE IF NOT EXISTS cases (
+  case_id INTEGER PRIMARY KEY AUTOINCREMENT, visit_token TEXT, patient_token TEXT,
+  clinic_token TEXT, product TEXT, lot TEXT, preferred TEXT, soc TEXT, sentence TEXT,
+  days_since_dose INTEGER, onset_days INTEGER, confidence TEXT,
+  status TEXT DEFAULT 'suspected', outcome TEXT, reviewed_at TEXT);
+CREATE INDEX IF NOT EXISTS ix_visits_patient ON visits(patient_token, visit_date);
+CREATE INDEX IF NOT EXISTS ix_exposures_patient ON exposures(patient_token, admin_date);
+CREATE INDEX IF NOT EXISTS ix_cases_clinic ON cases(clinic_token, status);
+"""
+
+
+def connect(path: Path) -> sqlite3.Connection:
+    db = sqlite3.connect(path, check_same_thread=False)
+    db.row_factory = sqlite3.Row
+    db.executescript(SCHEMA)
+    return db

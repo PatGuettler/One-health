@@ -48,6 +48,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("eval")
     x = sub.add_parser("export-static")
     x.add_argument("out", nargs="?", default="site/app")
+    a = sub.add_parser("agent", help="clinic-side agent: pull, process locally, send reports")
+    a.add_argument("config")
+    a.add_argument("--every", type=int, default=0, help="repeat every N minutes (0 = once)")
     s = sub.add_parser("serve")
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=8000)
@@ -64,6 +67,17 @@ def main(argv: list[str] | None = None) -> int:
 
         from .export_static import export
         print(json.dumps(export(Path(args.out)), indent=2))
+    elif args.cmd == "agent":
+        import time
+        from pathlib import Path
+
+        from .agent import load_config, run_once
+        cfg = load_config(Path(args.config))
+        while True:
+            print(json.dumps(run_once(cfg), default=str), flush=True)
+            if not args.every:
+                break
+            time.sleep(args.every * 60)
     elif args.cmd == "serve":
         import uvicorn
         if not (config.DATA_DIR / "analytics.db").exists():

@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS cases (
   clinic_token TEXT, product TEXT, lot TEXT, preferred TEXT, soc TEXT, sentence TEXT,
   days_since_dose INTEGER, onset_days INTEGER, confidence TEXT,
   status TEXT DEFAULT 'suspected', outcome TEXT, reviewed_at TEXT);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_exposures ON exposures(visit_token, product, lot, admin_date);
 CREATE INDEX IF NOT EXISTS ix_visits_patient ON visits(patient_token, visit_date);
 CREATE INDEX IF NOT EXISTS ix_exposures_patient ON exposures(patient_token, admin_date);
 CREATE INDEX IF NOT EXISTS ix_cases_clinic ON cases(clinic_token, status);

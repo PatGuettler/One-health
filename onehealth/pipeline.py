@@ -28,88 +28,119 @@ def _age(birth: str, on: str) -> int:
 
 
 def run(ds: Dataset, data_dir: Path) -> dict:
+    """Full rebuild from one export (demo and first load)."""
     data_dir.mkdir(parents=True, exist_ok=True)
     for f in ("vault.db", "analytics.db"):
         (data_dir / f).unlink(missing_ok=True)
     vault = Vault(data_dir / "vault.db")
     db = store.connect(data_dir / "analytics.db")
+    stats = ingest(ds, vault, db)
+    stats["cases"] = build_cases(db)
+    vault.audit("ingestion", "ingest_export", {"visits": stats["visits"], "cases": stats["cases"]})
+    return stats
 
-    clinics = {c.clinic_id: c for c in ds.clinics}
-    owners = {o.owner_id: o for o in ds.owners}
-    clinic_tok = {c.clinic_id: token("clinic", c.clinic_id) for c in ds.clinics}
 
+def ingest(ds: Dataset, vault: Vault, db) -> dict:
+    """Add one batch of records. Safe to call repeatedly with overlapping or
+    partial batches (the agent pulls only what changed): every write is an
+    upsert, and visits may refer to patients, owners or clinics loaded in an
+    earlier batch."""
     for c in ds.clinics:
-        vault.db.execute("INSERT INTO clinics VALUES (?,?,?,?,?,?,?,?)",
-                         (clinic_tok[c.clinic_id], c.clinic_id, c.name, c.address, c.city,
+        ctok = token("clinic", c.clinic_id)
+        vault.db.execute("INSERT OR REPLACE INTO clinics VALUES (?,?,?,?,?,?,?,?)",
+                         (ctok, c.clinic_id, c.name, c.address, c.city,
                           c.state, c.region, json.dumps(c.vets)))
-        db.execute("INSERT INTO clinics VALUES (?,?)", (clinic_tok[c.clinic_id], c.region))
+        db.execute("INSERT OR REPLACE INTO clinics VALUES (?,?)", (ctok, c.region))
     for o in ds.owners:
-        vault.db.execute("INSERT INTO owners VALUES (?,?,?,?,?,?)",
+        vault.db.execute("INSERT OR REPLACE INTO owners VALUES (?,?,?,?,?,?)",
                          (o.owner_id, o.first, o.last, o.phone, o.email, o.address))
 
     # ---- patients: tokenize (cross-clinic linkage via hashed microchip) -------
-    pmap: dict[tuple[str, str], dict] = {}
-    clinics_per_token: dict[str, set[str]] = defaultdict(set)
     for p in ds.patients:
         tok = patient_token(p.clinic_id, p.local_id, p.microchip)
-        shift = date_shift_days(tok)
-        pmap[(p.clinic_id, p.local_id)] = {"token": tok, "shift": shift, "p": p}
-        clinics_per_token[tok].add(p.clinic_id)
-        vault.db.execute("INSERT INTO patients VALUES (?,?,?,?,?,?,?,?)",
+        vault.db.execute("INSERT OR REPLACE INTO patients VALUES (?,?,?,?,?,?,?,?)",
                          (p.clinic_id, p.local_id, tok, p.owner_id, p.name, p.microchip,
-                          p.birthdate, shift))
-    for (_cid, _lid), info in pmap.items():
-        p = info["p"]
-        db.execute("INSERT OR IGNORE INTO patients VALUES (?,?,?,?,?)",
-                   (info["token"], p.species, p.breed, p.sex,
-                    len(clinics_per_token[info["token"]])))
+                          p.birthdate, date_shift_days(tok)))
+        db.execute("INSERT OR IGNORE INTO patients VALUES (?,?,?,?,0)",
+                   (tok, p.species, p.breed, p.sex))
+    links = vault.db.execute("SELECT patient_token, COUNT(DISTINCT clinic_id) n FROM patients "
+                             "GROUP BY patient_token").fetchall()
+    db.executemany("UPDATE patients SET n_clinics=? WHERE patient_token=?",
+                   [(r["n"], r["patient_token"]) for r in links])
+
+    patients: dict[tuple[str, str], dict] = {}
+    clinics: dict[str, dict] = {}
+    owners: dict[str, dict] = {}
+
+    def patient(cid: str, lid: str) -> dict:
+        if (cid, lid) not in patients:
+            row = vault.patient_at_clinic(cid, lid)
+            if row is None:
+                raise KeyError(f"unknown patient {cid}/{lid}")
+            patients[(cid, lid)] = dict(row)
+        return patients[(cid, lid)]
+
+    def clinic(cid: str) -> dict:
+        if cid not in clinics:
+            clinics[cid] = dict(vault.clinic(cid))
+        return clinics[cid]
+
+    def owner(oid: str) -> dict:
+        if oid not in owners:
+            row = vault.db.execute("SELECT * FROM owners WHERE owner_id=?", (oid,)).fetchone()
+            owners[oid] = dict(row) if row else {"first": "", "last": "", "address": ""}
+        return owners[oid]
 
     # ---- visits: redact, shift, extract --------------------------------------
     n_redactions = 0
     for v in ds.visits:
-        info = pmap[(v.clinic_id, v.local_patient_id)]
-        p, c, o = info["p"], clinics[v.clinic_id], owners[info["p"].owner_id]
+        p, c = patient(v.clinic_id, v.local_patient_id), clinic(v.clinic_id)
+        o = owner(p["owner_id"])
         known = {
-            "OWNER": [o.first, o.last, f"{o.first} {o.last}"],
-            "PET": [p.name],
-            "CLINIC": [c.name],
-            "ADDRESS": [o.address, c.address],
-            "CITY": [c.city],
-            "VET": c.vets,
-            "ID": [p.local_id],
+            "OWNER": [o["first"], o["last"], f"{o['first']} {o['last']}"],
+            "PET": [p["name"]],
+            "CLINIC": [c["name"]],
+            "ADDRESS": [o["address"], c["address"]],
+            "CITY": [c["city"]],
+            "VET": json.loads(c["vets"]),
+            "ID": [p["local_id"]],
         }
-        red, spans = redact(v.note, known, info["shift"])
+        shift = p["date_shift_days"]
+        red, spans = redact(v.note, known, shift)
         n_redactions += len(spans)
         vtok = token("visit", f"{v.clinic_id}:{v.visit_id}")
-        shifted = (date.fromisoformat(v.visit_date) + timedelta(days=info["shift"])).isoformat()
-        vault.db.execute("INSERT INTO visits VALUES (?,?,?,?,?,?)",
+        shifted = (date.fromisoformat(v.visit_date) + timedelta(days=shift)).isoformat()
+        vault.db.execute("INSERT OR REPLACE INTO visits VALUES (?,?,?,?,?,?)",
                          (vtok, v.visit_id, v.clinic_id, v.local_patient_id, v.visit_date, v.note))
-        db.execute("INSERT INTO visits VALUES (?,?,?,?,?,?,?)",
-                   (vtok, info["token"], clinic_tok[v.clinic_id], shifted,
-                    _age(p.birthdate, v.visit_date), red, len(spans)))
+        db.execute("INSERT OR REPLACE INTO visits VALUES (?,?,?,?,?,?,?)",
+                   (vtok, p["patient_token"], c["clinic_token"], shifted,
+                    _age(p["birthdate"], v.visit_date), red, len(spans)))
+        db.execute("DELETE FROM mentions WHERE visit_token=?", (vtok,))
         for m in extract(red):
-            db.execute("INSERT INTO mentions VALUES (?,?,?,?,?,?,?,?)",
+            db.execute("INSERT OR IGNORE INTO mentions VALUES (?,?,?,?,?,?,?,?)",
                        (vtok, m.preferred, m.soc, m.term, m.sentence, m.product_in_sentence,
                         int(m.temporal_cue), m.onset_days))
 
     for a in ds.administrations:
-        info = pmap[(a.clinic_id, a.local_patient_id)]
-        shifted = (date.fromisoformat(a.admin_date) + timedelta(days=info["shift"])).isoformat()
-        db.execute("INSERT INTO exposures (patient_token, clinic_token, visit_token, product, "
-                   "lot, admin_date) VALUES (?,?,?,?,?,?)",
-                   (info["token"], clinic_tok[a.clinic_id],
+        p, c = patient(a.clinic_id, a.local_patient_id), clinic(a.clinic_id)
+        shifted = (date.fromisoformat(a.admin_date) + timedelta(days=p["date_shift_days"])).isoformat()
+        db.execute("INSERT OR IGNORE INTO exposures (patient_token, clinic_token, visit_token, "
+                   "product, lot, admin_date) VALUES (?,?,?,?,?,?)",
+                   (p["patient_token"], c["clinic_token"],
                     token("visit", f"{a.clinic_id}:{a.visit_id}"), a.product, a.lot, shifted))
     db.commit()
     vault.db.commit()
-
-    n_cases = build_cases(db)
-    vault.audit("ingestion", "ingest_export", {"visits": len(ds.visits), "cases": n_cases})
-    return {"visits": len(ds.visits), "redactions": n_redactions, "cases": n_cases,
-            "linked_patients": sum(1 for s in clinics_per_token.values() if len(s) > 1)}
+    return {"visits": len(ds.visits), "doses": len(ds.administrations),
+            "redactions": n_redactions,
+            "linked_patients": sum(1 for r in links if r["n"] > 1)}
 
 
 def build_cases(db) -> int:
-    """A suspected case = an affirmed event in a visit 1..N days after a dose."""
+    """A suspected case = an affirmed event in a visit 1..N days after a dose.
+    Rebuilt after every batch; vets' decisions are carried over by case key."""
+    kept = {(r["visit_token"], r["product"], r["lot"], r["preferred"]): r for r in db.execute(
+        "SELECT visit_token, product, lot, preferred, status, outcome, reviewed_at FROM cases "
+        "WHERE status != 'suspected'")}
     db.execute("DELETE FROM cases")
     rows = db.execute("""
         SELECT v.visit_token, v.patient_token, v.clinic_token, v.visit_date,
@@ -133,5 +164,9 @@ def build_cases(db) -> int:
                    (r["visit_token"], r["patient_token"], r["clinic_token"], r["product"],
                     r["lot"], r["preferred"], r["soc"], r["sentence"], days, r["onset_days"],
                     confidence(m, r["product"])))
+    for (vt, prod, lot, pref), k in kept.items():
+        db.execute("UPDATE cases SET status=?, outcome=?, reviewed_at=? WHERE visit_token=? "
+                   "AND product=? AND lot=? AND preferred=?",
+                   (k["status"], k["outcome"], k["reviewed_at"], vt, prod, lot, pref))
     db.commit()
     return len(rows)

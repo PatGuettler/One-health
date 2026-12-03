@@ -6,8 +6,10 @@ vault's hash-chained audit log. Sponsors never reach this module: they see
 the de-identified cases in ``analytics.sponsor_cases``.
 
 The vet confirms or dismisses each suspected case and records an outcome.
-Confirmed cases produce a DRAFT report that the vet reviews and submits; the
-platform never submits on a vet's behalf.
+Confirming a case is the vet's approval to report it: the report is filled
+from the chart and queued for the drug maker and the FDA (``submit``). Nothing
+is sent for a case the vet hasn't confirmed, and dismissing a case withdraws
+any report not yet delivered.
 """
 
 from __future__ import annotations
@@ -62,6 +64,12 @@ def review_case(db, vault: Vault, case_id: int, decision: str, outcome: str | No
                (decision, outcome, ts, case_id))
     db.commit()
     vault.audit(actor, "review_case", {"case_id": case_id, "decision": decision})
+    from . import submit
+    if decision == "confirmed":
+        submit.enqueue(db, vault, case_id)
+    else:
+        submit.withdraw(vault, submit.report_key(dict(db.execute(
+            "SELECT * FROM cases WHERE case_id=?", (case_id,)).fetchone())))
     return dict(db.execute("SELECT * FROM cases WHERE case_id=?", (case_id,)).fetchone())
 
 

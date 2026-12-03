@@ -4,17 +4,29 @@
 
 **Answer:** Yes, as a free public page with firm limits. It shows **totals only**: no individual records, no clinics, places or dates, and no number under 11. **Warning signs come first.** The detailed, early signal view stays with the paying drug-safety customers and the clinics.
 
-**Live now on real public data:** https://patguettler.github.io/One-health/owners/ uses about 1 million FDA dog adverse-event reports (openFDA). The clinic-data version (rates against comparable dogs) exists as code (`onehealth/owner.py`, `/api/owner/index`) but is no longer shown in the app, because unlabeled synthetic breed statistics could mislead owners. Turn it on once real clinic data flows.
+**Live now on real public data:** https://patguettler.github.io/One-health/owners/ covers **every species and every FDA animal adverse-event report** (~1.4 million, 1987 to present, openFDA bulk download). The clinic-data version (rates against comparable animals) exists as code (`onehealth/owner.py`, `/api/owner/index`) but is not shown in the app, because unlabeled synthetic breed statistics could mislead owners. Turn it on once real clinic data flows.
 
-### The live FDA version (what differs)
+### The live FDA version
 
-- **Reports, not rates.** FDA reports have no denominator, so the page compares *shares of reports* (a proportional reporting ratio). Example: a sign's share of a medicine's reports vs its share of reports for all other dog medicines, and a breed's share of reports with a sign vs its share of all dog reports.
-- **Flag rule.** At least 1.5× and a 95% lower bound above 1. With a million reports almost any difference is statistically significant, so an effect-size floor is needed.
-- **Medicines by active ingredient** (39 common ones), any product containing it. Brand names are search aids only. FDA redacts many brand names in the data.
-- **15 owner-level signs** mapped to VeDDRA terms, plus pairs among the 8 most common, for breed patterns.
-- Numbers under 11 and breeds with fewer than 500 dog reports overall are not shown.
-- Known biases are stated on the page: under-reporting, reporting by popularity and time on market, indication bias (anti-nausea medicine with vomiting), and no proof of causation.
-- Built by `scripts/build_fda_owner_data.py` into `site/owners/data/fda.json` (static, no server). Rebuild monthly.
+- **All species.** Dog, cat, horse, cattle, pig, sheep and goat, poultry, rabbit, ferret, small pets, pet birds, fish, reptiles and amphibians, alpacas and llamas, plus "All animals" and **people exposed to animal medicines**. The page picks the animal from the words people type ("my cat…", "cow down…") or from where a medicine is actually reported.
+- **All medicines.** About 400 active ingredients (each with at least 40 reports). The FDA's free-text ingredient strings are cleaned up (`scripts/fda_normalize.py`): doses, salts and dosage forms are removed, combinations are split, and vaccines are grouped by type. Brand names are masked in FDA data, so a hand-made list of brand examples (Bravecto, Revolution, Draxxin and so on) maps searches to ingredients.
+- **All reported problems.** 35 plain-language groups (vomiting, hair loss, peeing problems, colic, "didn't seem to work", product defects, dosing mistakes and so on), each built from FDA VeDDRA terms by pattern. Every detailed FDA term with 25 or more reports for that species is also searchable ("pancreatitis").
+- **Per medicine:**
+  - how reported cases turned out (recovered, ongoing, died or euthanised vs usual)
+  - problems reported more than usual
+  - specific findings reported much more than usual
+  - reports per year
+  - share reported by vets
+  - other species it is reported in
+  - an EPA note for pesticide-type flea and tick products, whose reports mostly go to the EPA
+- **Per problem:**
+  - how common it is
+  - share that died, vs usual
+  - breeds and medicines that show up more than usual
+  - combinations of two problems
+- **Warning signs by species:** blocked cats, dog flea products on cats, colic, choke, laminitis, downer cows and bloat, rabbit gut stasis, birds at the bottom of the cage, accidental injection in people (e.g. tilmicosin), plus general signs (blood, collapse, seizures, poisoning, breathing, allergic swelling, not drinking, lasting more than a day).
+- **Statistics.** Reports, not rates: everything compares shares of reports (proportional reporting ratio) within the same species. A flag needs at least 1.5× and a 95% lower bound above 1. Numbers under 11, breeds with under 200 reports and medicines with under 40 reports for that animal are not shown.
+- **Build.** `python scripts/fetch_fda_bulk.py` downloads and compacts every report. `python scripts/build_fda_owner_data.py` writes `site/owners/data/index.json` plus one file per species (static, no server). Rebuild monthly.
 
 ## Why do it
 

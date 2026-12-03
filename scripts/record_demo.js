@@ -116,17 +116,22 @@ const OUT = process.argv[2];
   await say('A product with no real problem shows no signal. It does not flag everything.', 5000);
 
   // ---- 5. Dog owners: public lookup on FDA reports ------------------------
-  const fda = await (await fetch(`${SITE}/owners/data/fda.json`)).json();
-  await page.goto(`${SITE}/owners/`); await page.waitForSelector('#examples button');
-  await say(`For dog owners, a free lookup built on ${Math.round(fda.dog_reports / 1e5) / 10} million real FDA reports. Search a medicine, or describe what you see.`, 6000);
+  const fda = await (await fetch(`${SITE}/owners/data/index.json`)).json();
+  await page.goto(`${SITE}/owners/`); await page.waitForSelector('#out .panel');
+  await say(`For anyone with an animal: a free lookup built on all ${Math.round(fda.total_reports / 1e5) / 10} million FDA reports, for every species. Search a medicine, or describe what you see.`, 6500);
   await click(page.locator('#q'));
   await page.locator('#q').pressSequentially('my dog is vomiting and not drinking', { delay: 45 });
   await click(page.locator('button.go'));
   await say('Warning signs come first. Not drinking means call the vet now, before any data.', 5200);
-  await page.evaluate(() => { const el = document.querySelector('#out .panel:not(.urgent) h3');
+  await page.evaluate(() => { const el = document.querySelectorAll('#out .panel:not(.urgent)')[1].querySelector('h3');
     window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 140, behavior: 'smooth' }); });
   await wait(900);
-  await say('Then what has been reported: breeds that show it more often than usual, and medicines reported with it.', 6500);
+  await say('Then what has been reported: breeds that show it more often than usual, and medicines reported with it.', 6000);
+  await scrollTo(0);
+  await page.locator('#q').fill('');
+  await page.locator('#q').pressSequentially('horse colic after ivermectin', { delay: 40 });
+  await click(page.locator('button.go'));
+  await say('It works for horses, cats, livestock and more, with warning signs for each animal: here, colic.', 5500);
 
   // ---- 6. Close -----------------------------------------------------------
   await card('Make every animal’s medical record count toward safer medicines.',

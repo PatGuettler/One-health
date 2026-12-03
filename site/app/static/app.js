@@ -68,7 +68,7 @@ if (STATIC_BASE) {
   const bar = document.createElement("div");
   bar.className = "static-bar";
   bar.innerHTML = `<a href="../">← One Health Signals</a>
-    <span><a href="../owners/">Dog medicine lookup</a> · <button class="linkish" id="reset-reviews">Reset reviews</button></span>`;
+    <span><a href="../owners/">Animal medicine lookup</a> · <button class="linkish" id="reset-reviews">Reset reviews</button></span>`;
   document.body.prepend(bar);
   $("#reset-reviews").addEventListener("click", () => {
     localReviews = {}; saveLocal();

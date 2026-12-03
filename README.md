@@ -41,9 +41,9 @@ See [`docs/06-problem-statement-and-feedback-loop.md`](docs/06-problem-statement
 
 A simple project site with the mission, the problem, a silent captioned demo video and a **live interactive demo** (`site/app/`, runs entirely in the browser on precomputed synthetic data) is in [`site/`](site/). Regenerate the live demo with `python -m onehealth build && python -m onehealth export-static site/app`. It's deployed by GitHub Actions (`.github/workflows/pages.yml`) to **https://patguettler.github.io/One-health/** once GitHub Pages is enabled (Settings → Pages → Source: **GitHub Actions**). To regenerate the video, see [`scripts/README.md`](scripts/README.md).
 
-## Dog medicine lookup (public, real data)
+## Animal medicine lookup (public, real data)
 
-**https://patguettler.github.io/One-health/owners/** lets anyone search a dog medicine or describe symptoms and see what has been reported to the FDA about other dogs (~1M reports via openFDA). Warning signs come first, then breed and medicine patterns, totals only. Rebuild the data with `python scripts/build_fda_owner_data.py` (cached; ~700 API calls on a cold run). See [`docs/12-public-owner-lookup.md`](docs/12-public-owner-lookup.md).
+**https://patguettler.github.io/One-health/owners/** lets anyone search any animal medicine or describe symptoms and see what has been reported to the FDA, for every species: dogs, cats, horses, cattle, pigs, sheep and goats, poultry, rabbits, ferrets, small pets, birds, fish, reptiles, camelids, and people exposed to animal medicines. It is built from all ~1.4M FDA animal adverse-event reports. Warning signs come first (specific to each species). Then come outcomes, problems reported more than usual, breed and medicine patterns, reports per year and other species, as totals only. Rebuild with `python scripts/fetch_fda_bulk.py && python scripts/build_fda_owner_data.py` (bulk download, no API quota; about 3 minutes). See [`docs/12-public-owner-lookup.md`](docs/12-public-owner-lookup.md).
 
 ## Demo
 

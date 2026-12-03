@@ -3,54 +3,59 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dog Medicine Lookup</title>
-<meta name="description" content="Search a dog medicine or describe a symptom and see what has been reported to the FDA about other dogs. Warning signs first.">
+<title>Animal Medicine Lookup</title>
+<meta name="description" content="Search any animal medicine or describe a symptom. See what has been reported to the FDA about other animals: dogs, cats, horses, livestock and more. Warning signs first.">
 <style>
   :root {
     color-scheme: light;
     --bg: #ffffff; --soft: #f5f6f8; --line: #e3e6ea;
     --text: #17191c; --muted: #5b636e; --accent: #1b64be; --on-accent: #ffffff;
-    --series-a: #257de0; --series-b: #f47230; --critical: #c62f30; --critical-bg: #fdeeee;
+    --series-a: #257de0; --series-b: #f47230; --critical: #c62f30; --critical-bg: #fdeeee; --note-bg: #fff6e0;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       color-scheme: dark;
       --bg: #121416; --soft: #1b1e22; --line: #2c3036;
       --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e;
-      --series-a: #338ced; --series-b: #e76624; --critical: #f07172; --critical-bg: #2d1a1b;
+      --series-a: #338ced; --series-b: #e76624; --critical: #f07172; --critical-bg: #2d1a1b; --note-bg: #2b2513;
     }
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
     --bg: #121416; --soft: #1b1e22; --line: #2c3036;
     --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e;
-    --series-a: #338ced; --series-b: #e76624; --critical: #f07172; --critical-bg: #2d1a1b;
+    --series-a: #338ced; --series-b: #e76624; --critical: #f07172; --critical-bg: #2d1a1b; --note-bg: #2b2513;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text);
     font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  .wrap { max-width: 880px; margin: 0 auto; padding: 0 16px; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 0 16px; }
   header.top { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; gap: 12px; flex-wrap: wrap; }
   .mark { font-weight: 700; letter-spacing: -.01em; color: var(--text); text-decoration: none; }
   .mark span { color: var(--accent); }
   a { color: var(--accent); }
   .link { color: var(--muted); text-decoration: none; font-size: .95rem; }
   .link:hover { color: var(--text); }
-  h1 { font-size: clamp(1.8rem, 4.5vw, 2.6rem); line-height: 1.15; letter-spacing: -.02em; margin: 28px 0 12px; }
-  .lede { color: var(--muted); font-size: 1.08rem; max-width: 60ch; margin: 0 0 24px; }
+  h1 { font-size: clamp(1.8rem, 4.5vw, 2.6rem); line-height: 1.15; letter-spacing: -.02em; margin: 24px 0 10px; }
+  .lede { color: var(--muted); font-size: 1.05rem; max-width: 62ch; margin: 0 0 20px; }
+  .species { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+  .species button, .chip { font: inherit; font-size: .9rem; border: 1px solid var(--line); background: var(--bg); color: var(--text);
+    border-radius: 99px; padding: 4px 12px; cursor: pointer; }
+  .species button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .species select { font: inherit; font-size: .9rem; border-radius: 99px; padding: 4px 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
   form { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
   input, select, button { font: inherit; color: var(--text); }
   input[type="search"] { flex: 1 1 340px; min-width: 0; padding: 12px 14px; font-size: 1.05rem; border-radius: 10px;
     border: 1px solid var(--line); background: var(--bg); }
   label.breed { display: flex; flex-direction: column; font-size: .8rem; color: var(--muted); gap: 2px; flex: 0 1 220px; }
-  select { padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); }
+  label.breed select { padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); }
   button.go { padding: 12px 20px; border-radius: 10px; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 600; cursor: pointer; }
-  input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible, .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .examples { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
-  .examples button { border: 1px solid var(--line); background: var(--soft); border-radius: 99px; padding: 4px 12px; font-size: .88rem; cursor: pointer; }
+  .examples .chip { background: var(--soft); }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
-  #out { margin-top: 24px; }
+  #out { margin-top: 22px; }
   .understood { color: var(--muted); font-size: .92rem; margin: 0 0 8px; }
   .pill { display: inline-block; border: 1px solid var(--line); border-radius: 99px; padding: 0 10px; margin: 2px 4px 2px 0; color: var(--text); background: var(--soft); font-size: .88rem; }
   .panel { border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin: 14px 0; }
@@ -61,12 +66,13 @@
   .panel li { margin: 3px 0; }
   .urgent { border-color: var(--critical); background: var(--critical-bg); }
   .urgent h2 { color: var(--critical); }
+  .note { background: var(--note-bg); border-radius: 10px; padding: 8px 12px; font-size: .92rem; margin: 8px 0; }
   .meta { color: var(--muted); font-size: .9rem; }
   .sub { color: var(--muted); font-weight: 400; font-size: .95rem; }
   .big { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
   .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .85rem; color: var(--muted); margin: 8px 0 4px; }
   .sw { display: inline-block; width: 12px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
-  .bars { display: grid; grid-template-columns: minmax(120px, 200px) 1fr auto; gap: 6px 12px; align-items: center; font-size: .93rem; margin-top: 6px; }
+  .bars { display: grid; grid-template-columns: minmax(130px, 230px) 1fr auto; gap: 6px 12px; align-items: center; font-size: .93rem; margin-top: 6px; }
   .bars .name small { display: block; font-size: .78rem; }
   .bars .track { position: relative; min-height: 14px; }
   .bars .fill { height: 9px; border-radius: 0 4px 4px 0; background: var(--series-a); min-width: 2px; }
@@ -76,13 +82,21 @@
   .mine { font-weight: 700; }
   .more { color: var(--critical); font-weight: 600; font-size: .8rem; }
   .usual { color: var(--muted); font-size: .8rem; }
+  .linkish { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline; text-underline-offset: 2px; }
+  .years { display: flex; align-items: flex-end; gap: 2px; height: 56px; margin-top: 6px; }
+  .years i { flex: 1; background: var(--series-a); border-radius: 2px 2px 0 0; min-height: 1px; }
+  .years-axis { display: flex; justify-content: space-between; font-size: .78rem; color: var(--muted); }
+  .stats { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 6px 0; }
+  .stats div b { display: block; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+  .stats div span { font-size: .82rem; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   details { margin-top: 8px; }
   summary { cursor: pointer; color: var(--muted); font-size: .92rem; }
   .how { background: var(--soft); border: 0; }
   .how li { color: var(--muted); }
   footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 24px 0 48px; color: var(--muted); font-size: .88rem; }
   @media (max-width: 600px) {
-    .bars { grid-template-columns: minmax(90px, 120px) 1fr auto; font-size: .85rem; }
+    .bars { grid-template-columns: minmax(100px, 140px) 1fr auto; font-size: .85rem; }
     label.breed { flex: 1 1 100%; }
   }
 </style>
@@ -95,15 +109,16 @@
   </header>
 
   <main>
-    <h1>Is this happening to other dogs?</h1>
-    <p class="lede">Search a dog medicine, or describe what you’re seeing. You’ll see what owners, vets and drug makers have
-      reported to the U.S. FDA about other dogs: totals only, warning signs first. This is not a diagnosis.</p>
+    <h1>Is this happening to other animals?</h1>
+    <p class="lede">Search any animal medicine, or describe what you’re seeing. You’ll see what owners, vets and drug makers
+      have reported to the U.S. FDA about other animals, with warning signs first. This is not a diagnosis.</p>
 
+    <div class="species" id="species" role="group" aria-label="Animal"></div>
     <form id="f" autocomplete="off">
       <label for="q" class="sr-only">Medicine or symptoms</label>
-      <input id="q" type="search" placeholder="e.g. my dog is vomiting and not drinking" list="med-names">
-      <datalist id="med-names"></datalist>
-      <label class="breed">Your dog’s breed (optional)<select id="breed"><option value="">Any breed</option></select></label>
+      <input id="q" type="search" placeholder="e.g. my cat is vomiting after Revolution" list="names">
+      <datalist id="names"></datalist>
+      <label class="breed" id="breed-wrap">Breed (optional)<select id="breed"><option value="">Any breed</option></select></label>
       <button class="go">Search</button>
     </form>
     <div class="examples" id="examples"></div>
@@ -115,9 +130,9 @@
       <ul>
         <li><b>These are reports, not rates.</b> Anyone can report a suspected side effect to the FDA, and most problems are never reported. A report doesn’t prove the medicine caused it.</li>
         <li><b>Don’t compare medicines by number of reports.</b> Widely used medicines that have been sold for years have more reports.</li>
-        <li><b>“More often than usual”</b> means a sign makes up a bigger share of a medicine’s reports than of reports for all other dog medicines: at least 1.5 times as much, and unlikely to be chance. It tells you what people report with that medicine, not how likely your dog is to have it.</li>
-        <li><b>Some medicines are given because of the sign.</b> Anti-nausea medicine shows up with vomiting, and seizure medicine with seizures.</li>
-        <li><b>Breeds</b> are compared the same way: a breed’s share of reports with a sign vs. its share of all dog reports.</li>
+        <li><b>“More often than usual”</b> means a problem makes up a bigger share of a medicine’s reports than of all other reports for that animal: at least 1.5 times as much, and unlikely to be chance. It tells you what people report with that medicine, not how likely your animal is to have it.</li>
+        <li><b>Some medicines are given because of the problem.</b> Anti-nausea medicine shows up with vomiting, and seizure medicine with seizures.</li>
+        <li><b>Many flea and tick spot-ons and collars are EPA-regulated pesticides.</b> Their reports mostly go to the EPA, so the FDA has only some of them.</li>
         <li>Numbers under 11 are not shown.</li>
       </ul>
     </div>
@@ -127,7 +142,7 @@
     <p id="source">Source: U.S. FDA Center for Veterinary Medicine adverse event reports, via openFDA.</p>
     <p>openFDA says: do not rely on this data to make decisions about medical care, and assume all results are unvalidated.
       This page is not affiliated with or endorsed by the FDA. Brand names are examples to help you search; results include any product with that active ingredient.
-      Don’t stop or change a prescribed medicine without talking to your vet. If you think your dog ate something toxic, call your vet or an animal poison control line now.</p>
+      Don’t stop or change a prescribed medicine without talking to your vet. If you think an animal ate something toxic, call your vet or an animal poison control line now.</p>
   </footer>
 </div>
 <script src="owners.js"></script>

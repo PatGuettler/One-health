@@ -18,6 +18,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
 
+from .records import Diagnosis, Document, LabResult, Vital
 from .vocab import BREED_RISK, BREEDS, EVENTS, EVENTS_BY_PT, PRODUCTS
 
 FIRST = ["Sarah", "Michael", "Priya", "James", "Elena", "David", "Aisha", "Robert",
@@ -120,6 +121,7 @@ class Dataset:
     administrations: list[Administration]
     truth: dict[str, list[str]]
     labs: list = field(default_factory=list)
+    linked_reports: list = field(default_factory=list)  # from the owner app, not the PIMS
     vitals: list = field(default_factory=list)
     diagnoses: list = field(default_factory=list)
     documents: list = field(default_factory=list)
@@ -170,6 +172,106 @@ def _distractors(r: random.Random, present: set[str]) -> list[str]:
     return out
 
 
+# ---- the rest of the record: labs, vitals, diagnoses, documents ---------------
+# test, unit, low, high, which finding it shows when abnormal, direction
+PANEL = [("ALT", "U/L", 10, 125, "Elevated liver enzymes", "high"),
+         ("ALP", "U/L", 23, 212, "Elevated liver enzymes", "high"),
+         ("Creatinine", "mg/dL", 0.5, 1.8, "Azotaemia", "high"),
+         ("BUN", "mg/dL", 7, 27, "Azotaemia", "high"),
+         ("Glucose", "mg/dL", 74, 143, "Hyperglycaemia", "high"),
+         ("PLT", "K/uL", 148, 484, "Thrombocytopenia", "low"),
+         ("NEUT", "K/uL", 2.95, 11.64, "Neutropenia", "low"),
+         ("HCT", "%", 37.3, 61.7, "Anaemia", "low")]
+RECORD_BACKGROUND = {"Elevated liver enzymes": 0.05, "Azotaemia": 0.03, "Hyperglycaemia": 0.02,
+                     "Thrombocytopenia": 0.02, "Neutropenia": 0.02, "Anaemia": 0.03,
+                     "Weight loss": 0.03, "Pyrexia": 0.02}
+
+
+def _panel(r: random.Random, abnormal: set[str]) -> list[tuple]:
+    out = []
+    for test, unit, lo, hi, term, way in PANEL:
+        if term in abnormal:
+            v = hi * r.uniform(1.4, 3.5) if way == "high" else lo * r.uniform(0.3, 0.75)
+        else:
+            v = r.uniform(lo + (hi - lo) * 0.1, hi - (hi - lo) * 0.1)
+        dp = 0 if hi > 100 else (1 if hi > 10 else 2)
+        out.append((test, f"{v:.{dp}f}", unit, f"{lo:g}", f"{hi:g}"))
+    return out
+
+
+def _records_for_episode(r: random.Random, ids, where, cl, pet, owner, product, day, fday,
+                         present, base_kg, out) -> None:
+    """Labs, vitals, diagnoses and documents around one episode. Uses its own
+    random stream so the visit notes stay exactly as before."""
+    labs, vitals, diags, docs, reports = out
+    cid, lid = cl.clinic_id, where.local_id
+
+    def rid(k):
+        ids[k] = ids.get(k, 0) + 1
+        return f"{k}{ids[k]:06d}"
+
+    def chance(term):
+        return RECORD_BACKGROUND[term] + (product.record_excess.get(term, 0.0) if product else 0.0)
+
+    # index visit: weight, temperature, sometimes baseline bloodwork
+    vitals.append(Vital(cid, lid, rid("W"), day.isoformat(), "weight_kg", f"{base_kg:.1f}"))
+    hot = r.random() < RECORD_BACKGROUND["Pyrexia"]
+    vitals.append(Vital(cid, lid, rid("T"), day.isoformat(), "temp_c",
+                        f"{r.uniform(39.8, 40.6) if hot else r.uniform(38.0, 39.2):.1f}"))
+    if r.random() < 0.3:
+        base = {t for t in RECORD_BACKGROUND if t not in ("Weight loss", "Pyrexia")
+                and r.random() < RECORD_BACKGROUND[t]}
+        for t in _panel(r, base):
+            labs.append(LabResult(cid, lid, rid("L"), day.isoformat(), *t))
+    # follow-up: weight, temperature, bloodwork (more often when monitoring a drug)
+    lost = r.random() < chance("Weight loss")
+    kg = base_kg * (r.uniform(0.80, 0.88) if lost else r.uniform(0.97, 1.03))
+    vitals.append(Vital(cid, lid, rid("W"), fday.isoformat(), "weight_kg", f"{kg:.1f}"))
+    fever = r.random() < chance("Pyrexia")
+    vitals.append(Vital(cid, lid, rid("T"), fday.isoformat(), "temp_c",
+                        f"{r.uniform(39.8, 40.6) if fever else r.uniform(38.0, 39.2):.1f}"))
+    if r.random() < (0.6 if product else 0.35):
+        abnormal = {t for t in RECORD_BACKGROUND if t not in ("Weight loss", "Pyrexia")
+                    and r.random() < chance(t)}
+        for t in _panel(r, abnormal):
+            labs.append(LabResult(cid, lid, rid("L"), fday.isoformat(), *t))
+    # problem list entry for some follow-ups with signs
+    if present and r.random() < 0.3:
+        word = EVENTS_BY_PT[present[0]].lexicon[0]
+        diags.append(Diagnosis(cid, lid, rid("D"), fday.isoformat(),
+                               r.choice([f"Suspected adverse drug reaction: {word}",
+                                         f"{word.capitalize()}, under investigation"])))
+    # referral letter for neuro signs (full of identities, to be redacted)
+    if product and ("Seizure" in present or "Ataxia" in present):
+        word = EVENTS_BY_PT["Seizure" if "Seizure" in present else "Ataxia"].lexicon[0]
+        docs.append(Document(cid, lid, rid("R"), fday.isoformat(), "referral",
+                             f"Referral from {cl.name}. Patient {pet.name} ({pet.breed}), owner "
+                             f"{owner.first} {owner.last}, {owner.phone}. Presenting with {word} "
+                             f"that began after {product.name}. Please assess."))
+    # callback a few days after a new medicine
+    if product and r.random() < 0.3:
+        cday = day + timedelta(days=r.randint(2, 5))
+        if cday < fday:
+            sign = [p for p in present if r.random() < 0.5]
+            said = (f"owner says {pet.name} {_event_clause(r, sign[0], 0)[0]}" if sign
+                    else f"owner says {pet.name} is doing well on {product.name}")
+            docs.append(Document(cid, lid, rid("C"), cday.isoformat(), "callback",
+                                 f"Callback re {product.name}: {said}."))
+    # the owner app: some owners (and a few sitters they invite) report from home
+    if product and r.random() < 0.12:
+        rday = day + timedelta(days=r.randint(2, 9))
+        if rday < fday:
+            sitter = r.random() < 0.2
+            sign = [p for p in present if r.random() < 0.6]
+            text = (f"{pet.name} {_event_clause(r, sign[0], 0)[0]} since the {product.name} dose."
+                    if sign else f"{pet.name} is doing fine, no problems so far.")
+            reports.append({"clinic_id": cid, "local_patient_id": lid, "owner_contact": owner.email,
+                            "role": "sitter" if sitter else "owner",
+                            "contact": f"sitter.{owner.owner_id.lower()}@example.net" if sitter else owner.email,
+                            "date": rday.isoformat(), "text": text,
+                            "weight_kg": round(kg, 1) if r.random() < 0.3 else None})
+
+
 def generate(seed: int = 7, n_patients: int = 1600, hard_rate: float = 0.12) -> Dataset:
     r = random.Random(seed)
 
@@ -193,6 +295,13 @@ def generate(seed: int = 7, n_patients: int = 1600, hard_rate: float = 0.12) -> 
         return f"V{vcount:06d}"
 
     prod_weights = [p.weight for p in PRODUCTS]
+    r2 = random.Random(seed * 7919 + 1)        # separate stream for the other record areas
+    rec_ids: dict[str, int] = {}
+    labs: list = []
+    vitals: list = []
+    diags: list = []
+    docs: list = []
+    reports: list = []
 
     for pi in range(n_patients):
         clinic = r.choice(clinics)
@@ -221,6 +330,7 @@ def generate(seed: int = 7, n_patients: int = 1600, hard_rate: float = 0.12) -> 
                              pet.birthdate, chip)
             patients.append(second)
 
+        base_kg = round(r2.uniform(5, 40), 1)
         n_episodes = r.choice([1, 1, 2, 2, 3])
         day = START + timedelta(days=r.randint(0, 200))
         for ep in range(n_episodes):
@@ -298,27 +408,40 @@ def generate(seed: int = 7, n_patients: int = 1600, hard_rate: float = 0.12) -> 
             visits.append(Visit(fv, cl.clinic_id, where.local_id, fday.isoformat(), vet,
                                 "\n".join(flines)))
             truth[fv] = present
+            _records_for_episode(r2, rec_ids, where, cl, pet, owner, product, day, fday, present,
+                                 base_kg, (labs, vitals, diags, docs, reports))
 
             day = fday + timedelta(days=r.randint(35, 160))
             if day > END:
                 break
 
-    return Dataset(clinics, owners, patients, visits, admins, truth)
+    return Dataset(clinics, owners, patients, visits, admins, truth, labs=labs, vitals=vitals,
+                   diagnoses=diags, documents=docs, linked_reports=reports)
 
 
 def write(ds: Dataset, out_dir: Path) -> None:
     """Write a PIMS-style export (one JSON file per table) plus ground truth."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    for name in ("clinics", "owners", "patients", "visits", "administrations"):
+    for name in ("clinics", "owners", "patients", "visits", "administrations",
+                 "labs", "vitals", "diagnoses", "documents"):
         rows = [asdict(x) for x in getattr(ds, name)]
         (out_dir / f"{name}.json").write_text(json.dumps(rows, indent=1))
     (out_dir / "truth.json").write_text(json.dumps(ds.truth))
+    # Not part of the practice-software export: what owners sent through the app.
+    (out_dir / "owner_app_reports.json").write_text(json.dumps(ds.linked_reports, indent=1))
 
 
 def load(in_dir: Path) -> Dataset:
     def rows(name, cls):
         return [cls(**x) for x in json.loads((in_dir / f"{name}.json").read_text())]
 
+    def opt(name, cls):
+        return rows(name, cls) if (in_dir / f"{name}.json").exists() else []
+
+    extra = in_dir / "owner_app_reports.json"
     return Dataset(rows("clinics", Clinic), rows("owners", Owner), rows("patients", Patient),
                    rows("visits", Visit), rows("administrations", Administration),
-                   json.loads((in_dir / "truth.json").read_text()))
+                   json.loads((in_dir / "truth.json").read_text()),
+                   labs=opt("labs", LabResult), vitals=opt("vitals", Vital),
+                   diagnoses=opt("diagnoses", Diagnosis), documents=opt("documents", Document),
+                   linked_reports=json.loads(extra.read_text()) if extra.exists() else [])

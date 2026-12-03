@@ -58,6 +58,8 @@ def export(out_dir: Path) -> dict:
         write(f"queue/{cl['clinic_id']}.json", queue)
     write("signals.json", get("/api/sponsor/signals"))
     write("owner.json", get("/api/owner/index"))
+    write("owner_app.json", {"clinics": get("/api/app/clinics"), "samples": get("/api/app/samples"),
+                             **get("/api/app/vocab")})
     for p in PRODUCTS:
         write(f"cases/{_slug(p.name)}.json", get("/api/sponsor/cases", product=p.name))
         write(f"lots/{_slug(p.name)}.json", get("/api/sponsor/lots", product=p.name))

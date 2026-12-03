@@ -57,7 +57,16 @@ Two routes, both supported by the outbox:
 
 ## Not built yet
 
-- **Owner app and API endpoints** for linking and reporting (the logic and tests exist; a code-sending service and screens don't).
+- **Owner app as a native mobile app** (today it's a web app) and push notifications.
+- **Vault encryption at rest** inside the database file (today: disk encryption on the box).
+- **Vet sign-off on the lab and vital rules** (reference ranges, weight-drop and fever thresholds).
+## Owner app
+
+Owners and caregivers link to an animal with a one-time code sent to the phone or email the clinic already has (`onehealth/linked.py`, `onehealth/notify.py`). Owners can invite a sitter, groomer or other vet, and remove them. Reports go into the vet's queue with the source shown and a filter by record area; only confirmed cases leave the clinic.
+
+- Server: `/api/link/request`, `/api/link/verify`, `/api/me/animals`, `.../reports`, `.../invite`, `.../people/{id}`.
+- Codes are sent by SMTP or an SMS provider's HTTPS endpoint; without them (development) messages stay in an in-memory inbox the app shows. Production refuses to start without a sender and `ONEHEALTH_SESSION_KEY`.
+- The static site runs the same screens against data kept in the browser.
 
 - **HL7 ICSR XML serializer** for the Gateway, validated against CVM's published schema and vocabulary files and tested on the FDA test gateway. Today the payload is GL42-shaped JSON.
 - **Official VeDDRA codes and dose.** Event terms are VeDDRA-style names; dose isn't in the demo data.

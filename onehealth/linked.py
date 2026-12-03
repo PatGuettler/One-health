@@ -26,7 +26,7 @@ import hashlib
 import hmac
 import re
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Callable
 
 from . import config
@@ -74,14 +74,15 @@ def _hash(code: str, request_id: str) -> str:
 
 
 def _new_request(vault: Vault, contact: str, targets: list[tuple[str, str]], role: str,
-                 vouched_by: str | None, send: Sender, now: datetime) -> str:
+                 vouched_by: str | None, send: Sender, now: datetime, intro: str = "") -> str:
     rid = secrets.token_urlsafe(12)
     code = f"{secrets.randbelow(10**6):06d}"
     vault.db.execute("INSERT INTO link_requests VALUES (?,?,?,?,?,?,?,0,NULL)",
                      (rid, contact, ";".join(f"{c}/{p}" for c, p in targets), role, vouched_by,
                       _hash(code, rid), (now + timedelta(minutes=CODE_MINUTES)).isoformat()))
     vault.db.commit()
-    send(contact, f"Your One Health code is {code}. It expires in {CODE_MINUTES} minutes.")
+    send(contact, f"{intro.format(rid=rid)}Your One Health code is {code}. It expires in {CODE_MINUTES} minutes."
+         + (f" Invite: {rid}" if role != "owner" else ""))
     return rid
 
 
@@ -118,8 +119,10 @@ def invite(vault: Vault, owner_user_id: str, clinic_id: str, local_patient_id: s
         raise ValueError(f"role must be one of {CAREGIVER_ROLES}")
     if not _active(vault, owner_user_id, clinic_id, local_patient_id, roles=("owner",)):
         raise PermissionError("only a verified owner can invite")
+    pet = vault.patient_at_clinic(clinic_id, local_patient_id)
     return _new_request(vault, contact.strip(), [(clinic_id, local_patient_id)], role,
-                        owner_user_id, send, now or _now())
+                        owner_user_id, send, now or _now(),
+                        intro=f"You've been invited to help care for {pet['name']}. ")
 
 
 def verify(vault: Vault, request_id: str, code: str, now: datetime | None = None) -> str:
@@ -165,16 +168,152 @@ def revoke(vault: Vault, owner_user_id: str, user_id: str, clinic_id: str, local
     vault.audit(owner_user_id, "link_revoked", {"role_removed_by_owner": owner_user_id != user_id})
 
 
+def seed_reports(vault: Vault, db, reports: list[dict]) -> dict:
+    """Load reports sent through the owner app (demo data and imports). Each
+    owner is linked the real way (code to the contact on file); sitters are
+    invited by that owner."""
+    users: dict[tuple, str] = {}
+    box: list[tuple[str, str]] = []
+
+    def capture(contact: str, message: str) -> None:
+        box.append((contact, message.split("code is ")[1][:6]))
+
+    n = 0
+    for r in reports:
+        key = (r["clinic_id"], r["local_patient_id"])
+        okey = key + (r["owner_contact"],)
+        if okey not in users:
+            rid = request_owner_link(vault, r["owner_contact"], capture, r["clinic_id"], r["local_patient_id"])
+            if not box:
+                continue
+            users[okey] = verify(vault, rid, box.pop()[1])
+        uid = users[okey]
+        if r["role"] != "owner":
+            skey = key + (r["contact"],)
+            if skey not in users:
+                rid = invite(vault, uid, r["clinic_id"], r["local_patient_id"], r["contact"], r["role"], capture)
+                users[skey] = verify(vault, rid, box.pop()[1])
+            uid = users[skey]
+        submit_report(vault, db, uid, r["clinic_id"], r["local_patient_id"], r["date"], r["text"],
+                      weight_kg=r.get("weight_kg"), rebuild=False)
+        n += 1
+    build_cases(db)
+    return {"linked_users": len(users), "reports": n}
+
+
+# ---- sessions ---------------------------------------------------------------
+
+def session_token(user_id: str, now: datetime | None = None) -> str:
+    exp = int(((now or _now()) + timedelta(days=config.SESSION_DAYS)).timestamp())
+    body = f"{user_id}.{exp}"
+    sig = hmac.new(config.SESSION_KEY.encode(), body.encode(), hashlib.sha256).hexdigest()[:32]
+    return f"{body}.{sig}"
+
+
+def user_from_token(tok: str, now: datetime | None = None) -> str:
+    try:
+        uid, exp, sig = tok.rsplit(".", 2)
+    except ValueError:
+        raise PermissionError("sign in again") from None
+    good = hmac.new(config.SESSION_KEY.encode(), f"{uid}.{exp}".encode(), hashlib.sha256).hexdigest()[:32]
+    if not hmac.compare_digest(sig, good) or int(exp) < (now or _now()).timestamp():
+        raise PermissionError("sign in again")
+    return uid
+
+
+# ---- what a linked user sees ------------------------------------------------
+
+def mask(contact: str) -> str:
+    c = contact.strip()
+    if "@" in c:
+        name, dom = c.split("@", 1)
+        return f"{name[:1]}•••@{dom}"
+    digits = re.sub(r"\D", "", c)
+    return f"•••-•••-{digits[-4:]}" if len(digits) >= 4 else "•••"
+
+
+def animal_detail(vault: Vault, db, user_id: str, clinic_id: str, local_patient_id: str) -> dict:
+    """The animal as its linked user sees it: medicines from the clinic record,
+    their own reports, and (for the owner) who else is linked."""
+    link = _active(vault, user_id, clinic_id, local_patient_id)
+    if link is None:
+        raise PermissionError("not linked to this animal")
+    p = vault.patient_at_clinic(clinic_id, local_patient_id)
+    c = vault.clinic(clinic_id)
+    shift = p["date_shift_days"]
+    meds = [{"product": r["product"], "lot": r["lot"],
+             "date": (datetime.fromisoformat(r["admin_date"]) - timedelta(days=shift)).date().isoformat()}
+            for r in db.execute("SELECT product, lot, admin_date FROM exposures WHERE patient_token=? "
+                                "ORDER BY admin_date DESC", (p["patient_token"],))]
+    reports = []
+    for r in vault.db.execute("SELECT record_token, record_date, raw, kind FROM records WHERE user_id=? "
+                              "AND clinic_id=? AND local_patient_id=? AND kind LIKE 'linked_user:%' "
+                              "ORDER BY record_date DESC", (user_id, clinic_id, local_patient_id)):
+        found = [f["preferred"] for f in db.execute("SELECT preferred FROM findings WHERE record_token=?",
+                                                     (r["record_token"],))]
+        reports.append({"date": r["record_date"], "text": r["raw"], "findings": found})
+    out = {"clinic_id": clinic_id, "patient_id": local_patient_id, "name": p["name"],
+           "clinic": c["name"], "role": link["role"], "medicines": meds, "reports": reports}
+    pt = db.execute("SELECT species, breed, sex FROM patients WHERE patient_token=?",
+                    (p["patient_token"],)).fetchone()
+    out.update(species=pt["species"], breed=pt["breed"], sex=pt["sex"])
+    if link["role"] == "owner":
+        out["people"] = [{"user_id": r["user_id"], "role": r["role"], "contact": mask(r["contact"]),
+                          "you": r["user_id"] == user_id}
+                         for r in vault.db.execute(
+                             "SELECT l.user_id, l.role, u.contact FROM links l JOIN users u ON u.user_id=l.user_id "
+                             "WHERE l.clinic_id=? AND l.local_patient_id=? AND l.revoked_at IS NULL "
+                             "ORDER BY l.role != 'owner', l.verified_at", (clinic_id, local_patient_id))]
+    return out
+
+
+def sample_clients(vault: Vault, db, clinic_id: str, n: int = 6) -> list[dict]:
+    """Development and demo: clients on file at one clinic, not yet linked,
+    each with a different recent medicine, to try the app with."""
+    ensure(vault)
+    linked_ids = {r[0] for r in vault.db.execute("SELECT local_patient_id FROM links WHERE clinic_id=?",
+                                                 (clinic_id,))}
+    out, seen = [], set()
+    rows = vault.db.execute("""
+        SELECT p.local_id, p.name, p.microchip, p.patient_token, p.date_shift_days,
+               o.first, o.last, o.phone, o.email
+        FROM patients p JOIN owners o ON o.owner_id = p.owner_id
+        WHERE p.clinic_id=? ORDER BY p.local_id""", (clinic_id,)).fetchall()
+    for r in rows:
+        if r["local_id"] in linked_ids:
+            continue
+        meds = db.execute("SELECT product, lot, admin_date FROM exposures WHERE patient_token=? "
+                          "ORDER BY admin_date DESC", (r["patient_token"],)).fetchall()
+        if not meds or meds[0]["product"] in seen:
+            continue
+        seen.add(meds[0]["product"])
+        pt = db.execute("SELECT species, breed, sex FROM patients WHERE patient_token=?",
+                        (r["patient_token"],)).fetchone()
+        shift = r["date_shift_days"]
+        out.append({"clinic_id": clinic_id, "clinic": vault.clinic(clinic_id)["name"],
+                    "patient_id": r["local_id"], "microchip": r["microchip"], "name": r["name"],
+                    "species": pt["species"], "breed": pt["breed"], "sex": pt["sex"],
+                    "owner": f"{r['first']} {r['last']}", "phone": r["phone"], "email": r["email"],
+                    "medicines": [{"product": m["product"], "lot": m["lot"],
+                                   "date": (date.fromisoformat(m["admin_date"]) - timedelta(days=shift)).isoformat()}
+                                  for m in meds]})
+        if len(out) >= n:
+            break
+    return out
+
+
 def my_animals(vault: Vault, user_id: str) -> list[dict]:
     ensure(vault)
     return [dict(r) for r in vault.db.execute(
-        "SELECT l.clinic_id, l.local_patient_id, l.role, p.name FROM links l "
+        "SELECT l.clinic_id, l.local_patient_id, l.role, p.name, c.name AS clinic FROM links l "
         "JOIN patients p ON p.clinic_id=l.clinic_id AND p.local_id=l.local_patient_id "
+        "JOIN clinics c ON c.clinic_id=l.clinic_id "
         "WHERE l.user_id=? AND l.revoked_at IS NULL", (user_id,))]
 
 
 def submit_report(vault: Vault, db, user_id: str, clinic_id: str, local_patient_id: str, day: str,
-                  text: str = "", weight_kg: float | None = None, temp_c: float | None = None) -> dict:
+                  text: str = "", weight_kg: float | None = None, temp_c: float | None = None,
+                  rebuild: bool = True) -> dict:
     """A linked user tells us what they see. Stored clinic-side with who said it;
     analytics gets only the redacted, coded findings."""
     link = _active(vault, user_id, clinic_id, local_patient_id)
@@ -200,7 +339,8 @@ def submit_report(vault: Vault, db, user_id: str, clinic_id: str, local_patient_
         found += [f.preferred for f in fs]
     db.commit()
     vault.db.commit()
-    build_cases(db)
+    if rebuild:
+        build_cases(db)
     vault.audit(user_id, "linked_report", {"role": link["role"], "findings": len(found)})
     return {"findings": found}
 

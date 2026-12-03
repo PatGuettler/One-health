@@ -50,7 +50,7 @@ def test_labs_vitals_diagnoses_and_documents_become_cases(world):
     pipeline.build_cases(db)
     terms = {(r["source"], r["preferred"]) for r in db.execute("SELECT * FROM cases WHERE source != 'note'")}
     assert ("lab", "Elevated liver enzymes") in terms
-    assert not any(t == "Azotaemia" for _, t in terms)               # in range: nothing
+    assert not db.execute("SELECT 1 FROM cases WHERE sentence LIKE 'Creatinine 1.1 %'").fetchone()  # in range
     assert ("vital", "Weight loss") in terms and ("vital", "Pyrexia") in terms
     assert ("diagnosis", "Ataxia") in terms and ("document", "Seizure") in terms
     assert evaluate.leak_scan(db, vault)["leaks"] == []

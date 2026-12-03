@@ -13,7 +13,11 @@ const STATIC_BASE = document.body.dataset.staticBase;
 const api = (path, opts) => (STATIC_BASE ? staticApi(path, opts) : serverApi(path, opts));
 async function serverApi(path, opts) {
   const r = await fetch(path, opts);
-  if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+  if (!r.ok) {
+    let msg = await r.text();
+    try { msg = JSON.parse(msg).detail || msg; } catch { /* plain text */ }
+    throw Object.assign(new Error(msg), { status: r.status });
+  }
   return r.json();
 }
 const LOCAL_KEY = "onehealth-demo-reviews";
@@ -38,8 +42,10 @@ async function staticApi(path, opts = {}) {
   if (p === "clinics") return getJSON("clinics.json");
   if (p === "outcomes") return getJSON("outcomes.json");
   if ((m = p.match(/^clinics\/([\w-]+)\/queue$/))) {
-    return (await getJSON(`queue/${m[1]}.json`)).map(withLocal).sort((a, b) =>
+    const fromApp = OA_OFFLINE.store().cases.filter((c) => c.clinic_id === m[1]);
+    return [...fromApp, ...(await getJSON(`queue/${m[1]}.json`))].map(withLocal).sort((a, b) =>
       (b.status === "suspected") - (a.status === "suspected") ||
+      (b.case_id >= 900000) - (a.case_id >= 900000) ||
       CONF_RANK[a.confidence] - CONF_RANK[b.confidence] || a.case_id - b.case_id);
   }
   if ((m = p.match(/^cases\/(\d+)\/review$/))) {
@@ -49,7 +55,7 @@ async function staticApi(path, opts = {}) {
     return { case_id: Number(m[1]), ...localReviews[m[1]] };
   }
   if ((m = p.match(/^cases\/(\d+)\/report$/))) {
-    const queue = await getJSON(`queue/${$("#clinic-select").value}.json`);
+    const queue = [...OA_OFFLINE.store().cases, ...(await getJSON(`queue/${$("#clinic-select").value}.json`))];
     const c = withLocal(queue.find((x) => x.case_id === Number(m[1])));
     const report = structuredClone(c.report);
     if (c.outcome) report.event.outcome = c.outcome;
@@ -62,6 +68,7 @@ async function staticApi(path, opts = {}) {
     return q.get("event") ? all.filter((c) => c.preferred === q.get("event")) : all;
   }
   if (p === "sponsor/lots") return getJSON(`lots/${slug(q.get("product"))}.json`);
+  if (/^(app|link|me|dev)\//.test(p)) return OA_OFFLINE.route(p, q, opts, getJSON);
   throw new Error(`No static data for ${p}`);
 }
 if (STATIC_BASE) {
@@ -72,7 +79,10 @@ if (STATIC_BASE) {
   document.body.prepend(bar);
   $("#reset-reviews").addEventListener("click", () => {
     localReviews = {}; saveLocal();
+    OA_OFFLINE.reset();
+    try { localStorage.removeItem("onehealth-owner-session"); localStorage.removeItem("onehealth-owner-accounts"); } catch { /* private mode */ }
     if (loaded.review) loadQueue();
+    if (loaded.ownerapp) location.reload();
   });
 }
 
@@ -85,7 +95,10 @@ function showTab(name) {
     b.setAttribute("aria-selected", String(b.dataset.tab === name)));
   document.querySelectorAll(".tab").forEach((t) =>
     t.classList.toggle("active", t.id === `tab-${name}`));
-  if (!loaded[name]) { loaded[name] = true; ({ overview, privacy, review, sponsor })[name](); }
+  if (!loaded[name]) {
+    loaded[name] = true;
+    ({ overview, privacy, review, sponsor, ownerapp: () => ownerApp({ api, $, esc }) })[name]();
+  }
   history.replaceState(null, "", `#${name}`);
 }
 
@@ -166,8 +179,47 @@ async function loadQueue() {
   const count = (s) => q.filter((c) => c.status === s).length;
   $("#queue-stats").innerHTML = `<span class="pill">${count("suspected")} awaiting review</span>
     <span class="pill">${count("confirmed")} confirmed</span><span class="pill">${count("dismissed")} dismissed</span>`;
-  $("#queue").innerHTML = q.slice(0, 60).map(caseCard).join("") ||
+  queueCases = q;
+  renderQueue();
+}
+let queueCases = [], queueSource = "all";
+function renderQueue() {
+  const q = queueCases;
+  const counts = {};
+  for (const c of q) counts[c.source || "note"] = (counts[c.source || "note"] || 0) + 1;
+  const order = ["note", "lab", "vital", "diagnosis", "document", "linked_user"].filter((s) => counts[s]);
+  if (queueSource !== "all" && !counts[queueSource]) queueSource = "all";
+  $("#src-filter").innerHTML = [["all", "All", q.length], ...order.map((s) => [s, SOURCE[s], counts[s]])]
+    .map(([s, label, n]) => `<button type="button" data-src="${s}" aria-pressed="${s === queueSource}">${esc(label)}<span class="n">${n}</span></button>`).join("");
+  const shown = queueSource === "all" ? q : q.filter((c) => (c.source || "note") === queueSource);
+  $("#queue").innerHTML = shown.slice(0, 60).map(caseCard).join("") ||
     `<p class="meta">No suspected cases for this clinic.</p>`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("#src-filter button");
+  if (!b) return;
+  queueSource = b.dataset.src;
+  renderQueue();
+});
+const SOURCE = { note: "Visit note", lab: "Lab result", vital: "Vital sign", diagnosis: "Diagnosis",
+  document: "Document", linked_user: "Owner app" };
+function sourceLabel(c) {
+  const kind = c.record_kind || "note";
+  if (c.source === "linked_user") {
+    const role = kind.split(":")[1] || "owner";
+    return `Reported by the ${role === "other_vet" ? "other vet" : role} in the owner app`;
+  }
+  if (kind.startsWith("document:")) return kind.split(":")[1].replace(/^\w/, (x) => x.toUpperCase()) + " document";
+  if (kind.startsWith("vital:")) return { "vital:weight_kg": "Weight", "vital:temp_c": "Temperature" }[kind] || "Vital sign";
+  return SOURCE[c.source || "note"] || "Record";
+}
+function recordText(c) {
+  if (c.record_kind === "lab") {
+    try { const r = JSON.parse(c.raw_note); return `${r.test} ${r.value} ${r.unit} (reference ${r.low}–${r.high})`; } catch { /* plain */ }
+  }
+  if (c.record_kind === "vital:weight_kg") return `Weight ${c.raw_note} kg`;
+  if (c.record_kind === "vital:temp_c") return `Temperature ${c.raw_note} °C`;
+  return c.raw_note;
 }
 function caseCard(c) {
   const done = c.status !== "suspected";
@@ -175,7 +227,8 @@ function caseCard(c) {
   return `<div class="case ${done ? "done" : ""}" id="case-${c.case_id}">
     <div class="case-head">
       <div><div class="case-title">${esc(c.patient_name)} · ${esc(c.preferred)} after ${esc(c.product)}</div>
-        <div class="meta">${esc(c.patient_id)} · owner ${esc(c.owner)} · visit ${esc(c.visit_date)} ·
+        <div class="meta"><span class="src src-${esc(c.source || "note")}">${esc(sourceLabel(c))}</span>
+          ${esc(c.patient_id)} · owner ${esc(c.owner)} · ${esc(c.visit_date)} ·
           ${esc(c.days_since_dose)} days after dose · lot ${esc(c.lot)}</div></div>
       <div><span class="badge ${c.confidence}" data-tip="How strongly the note ties the event to the drug">${esc(c.confidence)} confidence</span>
         ${done ? ` <span class="status-${c.status}">${c.status === "confirmed" ? "✓ Confirmed" : "Dismissed"}</span>` : ""}</div>
@@ -187,7 +240,7 @@ function caseCard(c) {
       <button class="btn" data-act="dismissed">Dismiss</button>
       <button class="btn" data-report>Draft report</button>
     </div>
-    <details><summary>Full note</summary><div class="note">${esc(c.raw_note)}</div></details>
+    <details><summary>${(c.source || "note") === "note" ? "Full note" : "Full record"}</summary><div class="note">${esc(recordText(c))}</div></details>
   </div>`;
 }
 $("#queue").addEventListener("click", async (e) => {
@@ -229,7 +282,7 @@ async function selectProduct(name) {
     <th class="num">Background /1,000</th><th class="bars">Comparison</th><th class="num">Rate ratio (95% CI)</th>
     <th class="num">Vet-confirmed</th><th>Flag</th></tr></thead><tbody>` +
     p.events.map((e) => `<tr class="clickable ${e.signal ? "signal" : ""}" data-ev="${esc(e.event)}">
-      <td>${esc(e.event)}<div class="meta">${esc(e.soc)}</div></td>
+      <td>${esc(e.event)}<div class="meta">${esc(e.soc)}${e.unit && e.unit !== "visits" ? ` · per ${esc(e.unit.replace(/s$/, ""))}` : ""}</div></td>
       <td class="num">${e.exposed_cases} / ${fmt(e.exposed_n)}</td>
       <td class="num">${e.rate_per_1000}</td><td class="num">${e.background_per_1000}</td>
       <td class="bars"><div class="bar exposed" style="width:${(100 * e.rate_per_1000) / max}%"
@@ -253,12 +306,14 @@ async function loadCases(product, event) {
   $("#cases-title").textContent = `De-identified cases: ${event} after ${product} (${cs.length})`;
   $("#cases").innerHTML = cs.slice(0, 25).map((c) => `<div class="mini-case">
     <div><b>${esc(c.breed)}</b> · ${esc(c.sex)} · ${esc(c.age_years)} y · ${esc(c.region)} · lot ${esc(c.lot)} ·
-      ${esc(c.days_since_dose)} d after dose · <span class="${c.status === "confirmed" ? "status-confirmed" : "meta"}">
+      ${esc(c.days_since_dose)} d after dose · ${esc(sourceLabel(c))} · <span class="${c.status === "confirmed" ? "status-confirmed" : "meta"}">
       ${c.status === "confirmed" ? "✓ vet-confirmed" : "awaiting vet review"}</span>${c.outcome ? ` · ${esc(c.outcome)}` : ""}</div>
     <div class="meta">“${esc(c.sentence)}”</div></div>`).join("") || `<p class="meta">No cases.</p>`;
 }
 
-const TABS = ["overview", "privacy", "review", "sponsor"];
+document.addEventListener("owner-report", () => { loaded.sponsor = false; if (loaded.review) loadQueue(); });
+
+const TABS = ["overview", "privacy", "review", "sponsor", "ownerapp"];
 showTab(TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "overview");
 addEventListener("hashchange", () => {
   const t = location.hash.slice(1);

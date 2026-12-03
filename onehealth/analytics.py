@@ -9,6 +9,16 @@ unexposed visits:
 * comparator visit = a recheck visit 1..30 days after a previous visit with
                      no dose of any monitored product in that window
 
+Findings from labs and vitals get rates the same way, measured per lab panel,
+weigh-in or temperature reading instead of per visit:
+
+* exposed unit    = an animal's lab panel (or weigh-in, temperature) 1..30 days
+                    after a dose of P
+* comparator unit = one with no dose of any monitored product in the 30 days before
+
+Diagnoses, documents and owner/caregiver reports add cases (and vet-confirmed
+counts) but not rates: there's no fair denominator for them.
+
 Rate ratio (RR) with a 95% CI on the log scale; a signal is flagged when the
 lower CI bound exceeds 1 and there are at least 3 exposed cases. This is a
 screening statistic, not proof of causation: it tells a safety team where to
@@ -22,7 +32,39 @@ import math
 from collections import defaultdict
 
 from . import config
+from .findings import STRUCTURED_TERMS, UNIT_LABEL
 from .vocab import EVENTS, PRODUCTS
+
+
+def _structured_units(db):
+    """Per kind (lab, weigh-in, temperature): units = animal + day, the dosed
+    units per product, the undosed comparator units, and units with each finding."""
+    W = config.EXPOSURE_WINDOW_DAYS
+    out = {}
+    for kind in sorted({k for _, k in STRUCTURED_TERMS.values()}):
+        units = {(r["patient_token"], r["record_date"]) for r in db.execute(
+            "SELECT DISTINCT patient_token, record_date FROM observations WHERE kind=?", (kind,))}
+        if not units:
+            continue
+        by_product: dict[str, set] = defaultdict(set)
+        dosed: set = set()
+        for r in db.execute("""
+            SELECT DISTINCT o.patient_token, o.record_date, e.product,
+                   julianday(o.record_date) - julianday(e.admin_date) AS d
+            FROM observations o JOIN exposures e ON e.patient_token = o.patient_token
+              AND julianday(o.record_date) - julianday(e.admin_date) BETWEEN 0 AND ?
+            WHERE o.kind = ?""", (W, kind)):
+            u = (r["patient_token"], r["record_date"])
+            dosed.add(u)
+            if r["d"] >= 1:
+                by_product[r["product"]].add(u)
+        with_term: dict[str, set] = defaultdict(set)
+        for r in db.execute("""
+            SELECT DISTINCT f.patient_token, f.record_date, f.preferred FROM findings f
+            JOIN observations o ON o.record_token = f.record_token WHERE o.kind = ?""", (kind,)):
+            with_term[r["preferred"]].add((r["patient_token"], r["record_date"]))
+        out[kind] = {"by_product": by_product, "comparator": units - dosed, "with": with_term}
+    return out
 
 
 def _qualifying_visits(db):
@@ -68,6 +110,7 @@ def signals(db, product: str | None = None) -> dict:
             pending[(r["product"], r["preferred"])] = r["n"]
 
     n0 = len(comparator)
+    structured = _structured_units(db)
     out = []
     for p in PRODUCTS:
         if product and p.name.lower() != product.lower():
@@ -90,6 +133,30 @@ def signals(db, product: str | None = None) -> dict:
                 "confirmed": confirmed[(p.name, ev.preferred)],
                 "pending_review": pending[(p.name, ev.preferred)],
             })
+        for row in rows:
+            row["unit"] = UNIT_LABEL["note"]
+        for term, (soc, kind) in STRUCTURED_TERMS.items():
+            u = structured.get(kind)
+            if not u:
+                continue
+            e1, comp = u["by_product"].get(p.name, set()), u["comparator"]
+            s1, s0 = len(e1), len(comp)
+            a = len(e1 & u["with"][term])
+            c = len(comp & u["with"][term])
+            if not (s1 and s0) or (a == 0 and c == 0):
+                continue
+            rr, lo, hi = _rate_ratio(a, s1, c, s0)
+            rows.append({
+                "event": term, "soc": soc, "unit": UNIT_LABEL[kind],
+                "exposed_cases": a, "exposed_n": s1,
+                "rate_per_1000": round(1000 * a / s1, 1),
+                "background_cases": c, "background_n": s0,
+                "background_per_1000": round(1000 * c / s0, 1),
+                "rr": round(rr, 2), "ci_low": round(lo, 2), "ci_high": round(hi, 2),
+                "signal": bool(a >= 3 and lo > 1.0),
+                "confirmed": confirmed[(p.name, term)],
+                "pending_review": pending[(p.name, term)],
+            })
         rows.sort(key=lambda r: (not r["signal"], -r["rr"]))
         out.append({"product": p.name, "drug_class": p.drug_class, "route": p.route,
                     "indication": p.indication, "exposed_visits": n1, "events": rows,
@@ -100,10 +167,11 @@ def signals(db, product: str | None = None) -> dict:
 
 def sponsor_cases(db, product: str, event: str | None = None) -> list[dict]:
     q = ("SELECT c.case_id, c.product, c.lot, c.preferred, c.soc, c.sentence, "
-         "c.days_since_dose, c.onset_days, c.confidence, c.status, c.outcome, "
-         "p.breed, p.sex, v.age_years, cl.region "
+         "c.days_since_dose, c.onset_days, c.confidence, c.status, c.outcome, c.source, "
+         "p.breed, p.sex, COALESCE(v.age_years, f.age_years) AS age_years, cl.region "
          "FROM cases c JOIN patients p ON p.patient_token = c.patient_token "
-         "JOIN visits v ON v.visit_token = c.visit_token "
+         "LEFT JOIN visits v ON v.visit_token = c.visit_token "
+         "LEFT JOIN findings f ON f.record_token = c.visit_token AND f.preferred = c.preferred "
          "JOIN clinics cl ON cl.clinic_token = c.clinic_token "
          "WHERE lower(c.product) = lower(?) AND c.status != 'dismissed'")
     args: list = [product]

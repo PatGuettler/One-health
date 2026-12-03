@@ -14,12 +14,14 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from datetime import date
+
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import analytics, config, evaluate, owner, review, store, synth
+from . import analytics, config, evaluate, linked, notify, owner, review, store, synth
 from .deid import find_spans
 from .vault import Vault
 
@@ -163,3 +165,126 @@ def owner_lookup_index():
 @app.get("/api/outcomes")
 def outcomes():
     return list(review.OUTCOMES)
+
+
+# ---- owner and caregiver app ---------------------------------------------------
+# Linked, verified outside users. Every route below needs a session except the
+# two that create one; every action is checked against the user's own links.
+
+class LinkIn(BaseModel):
+    contact: str
+    clinic_id: str | None = None
+    patient_id: str | None = None
+    microchip: str | None = None
+
+
+class VerifyIn(BaseModel):
+    request_id: str
+    code: str
+
+
+class ReportIn(BaseModel):
+    text: str = ""
+    date: str | None = None
+    weight_kg: float | None = None
+    temp_c: float | None = None
+
+
+class InviteIn(BaseModel):
+    contact: str
+    role: str
+
+
+def _user(authorization: str | None) -> str:
+    try:
+        return linked.user_from_token((authorization or "").removeprefix("Bearer ").strip())
+    except PermissionError as e:
+        raise HTTPException(401, str(e)) from e
+
+
+def _guard(fn, *a, **kw):
+    try:
+        return fn(*a, **kw)
+    except PermissionError as e:
+        raise HTTPException(403, str(e)) from e
+    except (KeyError, ValueError) as e:
+        raise HTTPException(400, str(e)) from e
+
+
+@app.get("/api/app/clinics")
+def app_clinics():
+    return [{"clinic_id": c["clinic_id"], "name": c["name"]} for c in review.clinic_list(_vault())]
+
+
+@app.post("/api/link/request")
+def link_request(body: LinkIn):
+    if not (body.microchip or (body.clinic_id and body.patient_id)):
+        raise HTTPException(400, "give a microchip, or a clinic and patient ID")
+    rid = linked.request_owner_link(_vault(), body.contact, notify.from_env(), body.clinic_id,
+                                    body.patient_id, body.microchip)
+    return {"request_id": rid, "sent_to": "the phone or email your clinic has on file"}
+
+
+@app.post("/api/link/verify")
+def link_verify(body: VerifyIn):
+    uid = _guard(linked.verify, _vault(), body.request_id, body.code)
+    return {"token": linked.session_token(uid), "user_id": uid}
+
+
+@app.get("/api/me/animals")
+def me_animals(authorization: str | None = Header(None)):
+    return linked.my_animals(_vault(), _user(authorization))
+
+
+@app.get("/api/me/animals/{clinic_id}/{patient_id}")
+def me_animal(clinic_id: str, patient_id: str, authorization: str | None = Header(None)):
+    return _guard(linked.animal_detail, _vault(), _db(), _user(authorization), clinic_id, patient_id)
+
+
+@app.post("/api/me/animals/{clinic_id}/{patient_id}/reports")
+def me_report(clinic_id: str, patient_id: str, body: ReportIn, authorization: str | None = Header(None)):
+    if not (body.text.strip() or body.weight_kg or body.temp_c):
+        raise HTTPException(400, "tell us what you're seeing")
+    res = _guard(linked.submit_report, _vault(), _db(), _user(authorization), clinic_id, patient_id,
+                 body.date or date.today().isoformat(), body.text, body.weight_kg, body.temp_c)
+    _owner_index.cache_clear()
+    return {**res, "sent_to": _vault().clinic(clinic_id)["name"]}
+
+
+@app.post("/api/me/animals/{clinic_id}/{patient_id}/invite")
+def me_invite(clinic_id: str, patient_id: str, body: InviteIn, authorization: str | None = Header(None)):
+    rid = _guard(linked.invite, _vault(), _user(authorization), clinic_id, patient_id, body.contact,
+                 body.role, notify.from_env())
+    return {"request_id": rid}
+
+
+@app.delete("/api/me/animals/{clinic_id}/{patient_id}/people/{user_id}")
+def me_remove(clinic_id: str, patient_id: str, user_id: str, authorization: str | None = Header(None)):
+    _guard(linked.revoke, _vault(), _user(authorization), user_id, clinic_id, patient_id)
+    return {"removed": user_id}
+
+
+@app.get("/api/dev/messages")
+def dev_messages(after: int = 0):
+    """Development only: codes that would have been texted or emailed."""
+    if not notify.dev_mode():
+        raise HTTPException(404, "not found")
+    return notify.DEV_INBOX.since(after)
+
+
+@app.get("/api/app/samples")
+def app_samples():
+    """Development only: clients on file to try the owner app with."""
+    if not notify.dev_mode():
+        raise HTTPException(404, "not found")
+    return linked.sample_clients(_vault(), _db(), "C1")
+
+
+@app.get("/api/app/vocab")
+def app_vocab():
+    """Terms the app can recognise (used by the offline/static app to preview)."""
+    from .vocab import EVENTS, HYPOTHETICAL_CUES, NEGATION_CUES
+    return {"terms": {e.preferred: list(e.lexicon) for e in EVENTS},
+            "soc": {e.preferred: e.soc for e in EVENTS},
+            "negation": list(NEGATION_CUES), "hypothetical": list(HYPOTHETICAL_CUES)}
+

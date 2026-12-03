@@ -31,12 +31,14 @@ def _csv(path: Path, rows: list[dict]) -> None:
         w.writerows(rows)
 
 
-def _write_export(folder: Path, ds, visits, suffix: str) -> None:
+def _write_export(folder: Path, ds, visits, suffix: str, other_areas: bool = False) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     ids = {v.visit_id for v in visits}
     tables = {"clinics": ds.clinics, "owners": ds.owners, "patients": ds.patients,
               "visits": visits,
               "administrations": [a for a in ds.administrations if a.visit_id in ids]}
+    if other_areas:
+        tables.update(labs=ds.labs, vitals=ds.vitals, diagnoses=ds.diagnoses, documents=ds.documents)
     for name, rows in tables.items():
         _csv(folder / f"{name}{suffix}.csv", [asdict(r) for r in rows])
 
@@ -50,7 +52,7 @@ def test_export_folder_in_two_batches_matches_one_full_load(small, tmp_path):
 
     _write_export(exports, small, small.visits[:half], "_day1")
     r1 = agent.run_once(cfg, sinks=[], lower_priority=False)
-    _write_export(exports, small, small.visits[half:], "_day2")
+    _write_export(exports, small, small.visits[half:], "_day2", other_areas=True)
     r2 = agent.run_once(cfg, sinks=[], lower_priority=False)
     r3 = agent.run_once(cfg, sinks=[], lower_priority=False)
 

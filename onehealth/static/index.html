@@ -20,6 +20,7 @@
     <button role="tab" data-tab="privacy">1 · Privacy</button>
     <button role="tab" data-tab="review">2 · Vet review</button>
     <button role="tab" data-tab="sponsor">3 · Sponsor signals</button>
+    <button role="tab" data-tab="ownerapp">4 · Owner app</button>
   </nav>
 </header>
 
@@ -63,6 +64,7 @@
       </label>
     </div>
     <div class="queue-stats" id="queue-stats"></div>
+    <div class="src-filter" id="src-filter" role="group" aria-label="Filter by record area"></div>
     <div id="queue"></div>
   </section>
 
@@ -87,11 +89,29 @@
     </div>
   </section>
 
+  <!-- OWNER APP -->
+  <section id="tab-ownerapp" class="tab">
+    <div class="oa-wrap">
+      <div class="phone" aria-label="Owner app">
+        <div class="phone-bar"><span id="oa-clock">9:41</span><span>●●● ▮</span></div>
+        <div id="oa-toast" class="oa-toast" role="status" hidden></div>
+        <div id="oa-screen" class="oa-screen"></div>
+      </div>
+      <aside class="oa-side">
+        <h2>Owners and caregivers</h2>
+        <p class="lede small">Link as an owner with a client on file. The code goes to the phone or email the clinic has;
+          here it arrives as a text on the phone. Reports land in the vet’s review queue.</p>
+        <div id="oa-samples" class="oa-samples"></div>
+      </aside>
+    </div>
+  </section>
+
 </main>
 
 <div id="tooltip" class="tooltip" role="status" hidden></div>
 <dialog id="report-dialog"><div id="report-body"></div>
   <form method="dialog"><button class="btn">Close</button></form></dialog>
+<script src="static/owner-app.js"></script>
 <script src="static/app.js"></script>
 </body>
 </html>

@@ -26,6 +26,9 @@ def build(seed: int, patients: int) -> dict:
     stats = pipeline.run(ds, config.DATA_DIR)
     db = store.connect(config.DATA_DIR / "analytics.db")
     vault = Vault(config.DATA_DIR / "vault.db")
+    from .linked import seed_reports
+    stats["owner_app"] = seed_reports(vault, db, ds.linked_reports)
+    stats["cases"] = db.execute("SELECT COUNT(*) FROM cases").fetchone()[0]
     stats["simulated_reviews"] = simulate_reviews(db, vault, ds.truth, {DEMO_CLINIC})
     return stats
 

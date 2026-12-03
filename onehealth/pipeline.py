@@ -91,14 +91,20 @@ def _store_record(vault: Vault, look: Lookup, kind: str, record_id: str, cid: st
 
 def add_findings(vault: Vault, db, look: Lookup, kind: str, record_id: str, cid: str, lid: str,
                  day: str, raw: str, found: list, user_id: str | None = None,
-                 source: str | None = None) -> int:
+                 source: str | None = None, measurable: bool = True) -> int:
     """Store a structured record clinic-side and its coded findings (identity-free)."""
     rtok, p, c, shifted = _store_record(vault, look, kind, record_id, cid, lid, day, raw, user_id)
     db.execute("DELETE FROM findings WHERE record_token=?", (rtok,))
+    # denominators for rates: clinic-measured only, and only readings that could
+    # show the finding (a weigh-in needs an earlier weight to show loss)
+    if measurable and (kind == "lab" or kind.startswith("vital:")):
+        db.execute("INSERT OR REPLACE INTO observations VALUES (?,?,?,?,?)",
+                   (rtok, p["patient_token"], c["clinic_token"], shifted, kind))
+    age = _age(p["birthdate"], day)
     for f in found:
-        db.execute("INSERT OR IGNORE INTO findings VALUES (?,?,?,?,?,?,?,?)",
+        db.execute("INSERT OR IGNORE INTO findings VALUES (?,?,?,?,?,?,?,?,?)",
                    (rtok, p["patient_token"], c["clinic_token"], shifted,
-                    source or kind.split(":")[0], f.preferred, f.soc, f.detail))
+                    source or kind.split(":")[0], f.preferred, f.soc, f.detail, age))
     return len(found)
 
 
@@ -111,10 +117,11 @@ def add_text_record(vault: Vault, db, look: Lookup, kind: str, record_id: str, c
     red, _ = redact(text, look.known(p, c, extra_known), p["date_shift_days"])
     db.execute("DELETE FROM findings WHERE record_token=?", (rtok,))
     terms = []
+    age = _age(p["birthdate"], day)
     for m in extract(red):
-        db.execute("INSERT OR IGNORE INTO findings VALUES (?,?,?,?,?,?,?,?)",
+        db.execute("INSERT OR IGNORE INTO findings VALUES (?,?,?,?,?,?,?,?,?)",
                    (rtok, p["patient_token"], c["clinic_token"], shifted,
-                    source or kind.split(":")[0], m.preferred, m.soc, m.sentence))
+                    source or kind.split(":")[0], m.preferred, m.soc, m.sentence, age))
         terms.append(m.preferred)
     return terms
 
@@ -195,14 +202,22 @@ def ingest(ds: Dataset, vault: Vault, db) -> dict:
     for r in ds.labs:
         add_findings(vault, db, look, "lab", r.result_id, r.clinic_id, r.local_patient_id, r.date,
                      json.dumps(asdict(r)), lab_findings(r))
+    weights: dict[tuple[str, str], list[tuple[str, float]]] = {}
+    if any(v.kind == "weight_kg" for v in ds.vitals):
+        for row in vault.db.execute("SELECT clinic_id, local_patient_id, record_date, raw FROM records "
+                                    "WHERE kind='vital:weight_kg'"):
+            if _is_num(row["raw"]):
+                weights.setdefault((row["clinic_id"], row["local_patient_id"]), []).append(
+                    (row["record_date"], float(row["raw"])))
     for v in sorted(ds.vitals, key=lambda x: x.date):
-        prev = [] if v.kind != "weight_kg" else [
-            (row["record_date"], float(row["raw"])) for row in vault.db.execute(
-                "SELECT record_date, raw FROM records WHERE kind='vital:weight_kg' AND clinic_id=? "
-                "AND local_patient_id=? AND record_date < ?", (v.clinic_id, v.local_patient_id, v.date))
-            if _is_num(row["raw"])]
+        hist = weights.setdefault((v.clinic_id, v.local_patient_id), [])
+        prev = [(d, w) for d, w in hist if d < v.date] if v.kind == "weight_kg" else []
+        if v.kind == "weight_kg" and _is_num(v.value):
+            hist.append((v.date, float(v.value)))
+        recent = any(0 < (date.fromisoformat(v.date) - date.fromisoformat(d)).days <= 60 for d, _ in prev)
         add_findings(vault, db, look, f"vital:{v.kind}", v.vital_id, v.clinic_id, v.local_patient_id,
-                     v.date, v.value, vital_findings(v, prev))
+                     v.date, v.value, vital_findings(v, prev),
+                     measurable=v.kind != "weight_kg" or recent)
     for d in ds.diagnoses:
         add_text_record(vault, db, look, "diagnosis", d.diagnosis_id, d.clinic_id, d.local_patient_id,
                         d.date, d.text)

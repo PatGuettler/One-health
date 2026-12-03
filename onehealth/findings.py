@@ -39,6 +39,21 @@ LAB_RULES: list[tuple[re.Pattern, str | None, str | None, str]] = [
     (re.compile(r"\b(glu|glucose)\b", re.I),
      "Hyperglycaemia", "Hypoglycaemia", "Metabolism and nutrition disorders"),
 ]
+# Coded events that come from structured areas, and what each is measured
+# per when computing rates (a lab panel, a weigh-in, a temperature reading).
+STRUCTURED_TERMS: dict[str, tuple[str, str]] = {
+    "Elevated liver enzymes": ("Hepatobiliary disorders", "lab"),
+    "Azotaemia": ("Renal and urinary disorders", "lab"),
+    "Thrombocytopenia": ("Blood and lymphatic system disorders", "lab"),
+    "Neutropenia": ("Blood and lymphatic system disorders", "lab"),
+    "Anaemia": ("Blood and lymphatic system disorders", "lab"),
+    "Hyperglycaemia": ("Metabolism and nutrition disorders", "lab"),
+    "Hypoglycaemia": ("Metabolism and nutrition disorders", "lab"),
+    "Weight loss": ("Metabolism and nutrition disorders", "vital:weight_kg"),
+    "Pyrexia": ("General signs or symptoms", "vital:temp_c"),
+}
+UNIT_LABEL = {"note": "visits", "lab": "lab panels", "vital:weight_kg": "weigh-ins",
+              "vital:temp_c": "temperature readings"}
 FEVER_C = 39.7
 WEIGHT_DROP = 0.10
 WEIGHT_LOOKBACK_DAYS = 60

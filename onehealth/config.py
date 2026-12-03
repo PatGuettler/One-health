@@ -19,11 +19,19 @@ NETWORK_KEY = os.environ.get("ONEHEALTH_NETWORK_KEY", "demo-network-key-not-secr
 # Separate key used to derive per-patient date shifts.
 DATE_SHIFT_KEY = os.environ.get("ONEHEALTH_DATE_SHIFT_KEY", "demo-date-shift-key-not-secret")
 
+# Signs owner/caregiver app sessions.
+SESSION_KEY = os.environ.get("ONEHEALTH_SESSION_KEY", "demo-session-key-not-secret")
+SESSION_DAYS = 30
+
 MAX_DATE_SHIFT_DAYS = 180
 EXPOSURE_WINDOW_DAYS = 30  # follow-up window after an administration
 
 
+def is_production() -> bool:
+    return os.environ.get("ONEHEALTH_ENV") == "production"
+
+
 def require_production_secrets() -> None:
-    if "not-secret" in NETWORK_KEY or "not-secret" in DATE_SHIFT_KEY:
+    if "not-secret" in NETWORK_KEY or "not-secret" in DATE_SHIFT_KEY or "not-secret" in SESSION_KEY:
         raise RuntimeError("Demo secrets in use; set ONEHEALTH_NETWORK_KEY and "
                            "ONEHEALTH_DATE_SHIFT_KEY from a secrets manager.")

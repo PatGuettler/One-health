@@ -36,3 +36,14 @@ def test_seeded_signals_are_found_and_negative_control_is_not(built):
     assert "Seizure" in s["Tickguard"]
     assert "Lethargy" in s["Itchstop"]
     assert s["Dermumab"] == set()  # no seeded signal -> nothing flagged
+
+
+def test_lab_and_vital_patterns_are_found_and_the_negative_control_stays_clean(built):
+    from onehealth import analytics
+    sig = {p["product"]: {e["event"]: e for e in p["events"]} for p in analytics.signals(built["db"])["products"]}
+    assert sig["Meloxa"]["Elevated liver enzymes"]["signal"]
+    assert sig["Meloxa"]["Elevated liver enzymes"]["unit"] == "lab panels"
+    assert sig["Meloxa"]["Weight loss"]["signal"]
+    assert sig["Itchstop"]["Neutropenia"]["signal"]
+    assert sig["Flexumab"]["Azotaemia"]["signal"]
+    assert not any(e["signal"] for e in sig["Dermumab"].values())

@@ -65,3 +65,7 @@ Demo built (synthetic data only). Next: Phase A0 interviews and the week-6 gate 
 ## Clinic agent (pull data, send reports)
 
 `python -m onehealth agent config.json --every 60` runs at the clinic. It reads every area of the practice software (notes, doses, labs, vitals, diagnoses, documents; export folder or vendor API, read-only, rate-limited, optional after-hours window), takes reports from verified owners and caregivers linked to the animal (`onehealth/linked.py`), removes identities locally, and sends vet-confirmed reports to the drug maker or the FDA gateway folder. See `docs/14-clinic-agent-and-reporting.md` and the clinic-facing privacy page `site/privacy/`.
+
+## Owner app
+
+The demo's fourth tab is a phone-sized web app for owners and caregivers: link to an animal with a code sent to the contact the clinic has on file, report what you see at home (text, weight, temperature), and invite a sitter or other vet. Reports land in the vet's review queue, filterable by record area. With `serve`, codes go to an in-memory inbox unless SMTP or an SMS endpoint is set (`onehealth/notify.py`).

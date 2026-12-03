@@ -120,6 +120,8 @@ def owner_index(db, min_cell: int = MIN_CELL, max_combo: int = 3) -> dict:
     for p in sig["products"]:
         shown, hidden = [], 0
         for e in p["events"]:
+            if e["event"] not in PLAIN_NAMES:   # lab and vital findings: not on the owner page
+                continue
             if e["exposed_cases"] < min_cell:
                 hidden += 1 if e["exposed_cases"] else 0
                 continue

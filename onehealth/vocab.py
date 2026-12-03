@@ -25,6 +25,9 @@ class Product:
     # should recover. Empty = no signal (a negative control).
     excess: dict[str, float] = field(default_factory=dict)
     lots: tuple[str, ...] = ()
+    # Same idea for findings outside the notes (labs, vitals): the true
+    # excess probability of each lab or vital finding after a dose.
+    record_excess: dict[str, float] = field(default_factory=dict)
 
 
 PRODUCTS: list[Product] = [
@@ -36,6 +39,7 @@ PRODUCTS: list[Product] = [
         weight=0.26,
         excess={"Ataxia": 0.045, "Polyuria/polydipsia": 0.05},
         lots=("FX2401", "FX2407", "FX2502"),
+        record_excess={"Azotaemia": 0.07},
     ),
     Product(
         name="Meloxa",
@@ -45,6 +49,7 @@ PRODUCTS: list[Product] = [
         weight=0.22,
         excess={"Vomiting": 0.08, "Diarrhoea": 0.06, "Inappetence": 0.04},
         lots=("ML1133", "ML1190", "ML1204"),
+        record_excess={"Elevated liver enzymes": 0.10, "Weight loss": 0.06},
     ),
     Product(
         name="Tickguard",
@@ -63,6 +68,7 @@ PRODUCTS: list[Product] = [
         weight=0.15,
         excess={"Vomiting": 0.04, "Lethargy": 0.04},
         lots=("IS3301", "IS3342", "IS3390"),
+        record_excess={"Neutropenia": 0.09},
     ),
     Product(
         name="Dermumab",

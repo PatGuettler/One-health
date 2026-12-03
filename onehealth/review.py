@@ -34,7 +34,7 @@ def clinic_queue(db, vault: Vault, clinic_id: str, actor: str = "vet") -> list[d
     if clinic is None:
         return []
     rows = db.execute("SELECT * FROM cases WHERE clinic_token=? "
-                      "ORDER BY status='suspected' DESC, "
+                      "ORDER BY status='suspected' DESC, source='linked_user' DESC, "
                       "CASE confidence WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, case_id",
                       (clinic["clinic_token"],)).fetchall()
     out = []
@@ -77,9 +77,10 @@ def review_case(db, vault: Vault, case_id: int, decision: str, outcome: str | No
 def draft_report(db, case_id: int) -> dict:
     """De-identified draft; the vet adds identifying details only when submitting."""
     c = db.execute("""
-        SELECT c.*, p.breed, p.sex, p.species, v.age_years
+        SELECT c.*, p.breed, p.sex, p.species, COALESCE(v.age_years, f.age_years) AS age_years
         FROM cases c JOIN patients p ON p.patient_token = c.patient_token
-        JOIN visits v ON v.visit_token = c.visit_token WHERE c.case_id=?""",
+        LEFT JOIN visits v ON v.visit_token = c.visit_token
+        LEFT JOIN findings f ON f.record_token = c.visit_token AND f.preferred = c.preferred WHERE c.case_id=?""",
                    (case_id,)).fetchone()
     if c is None:
         raise KeyError(case_id)
@@ -106,11 +107,14 @@ def simulate_reviews(db, vault: Vault, truth: dict[str, list[str]], skip_clinic_
     r = random.Random(seed)
     skip = {vault.clinic(c)["clinic_token"] for c in skip_clinic_ids}
     n = 0
-    for row in db.execute("SELECT case_id, visit_token, clinic_token, preferred FROM cases"):
+    for row in db.execute("SELECT case_id, visit_token, clinic_token, preferred, source FROM cases"):
         if row["clinic_token"] in skip:
             continue
         v = vault.visit(row["visit_token"])
-        real = row["preferred"] in truth.get(v["visit_id"], [])
+        if v is None:   # labs, vitals, documents, owner reports: mostly real, measured or described
+            real = r.random() < (0.9 if row["source"] in ("lab", "vital") else 0.75)
+        else:
+            real = row["preferred"] in truth.get(v["visit_id"], [])
         if real:
             decision = "confirmed" if r.random() < 0.95 else "dismissed"
         else:

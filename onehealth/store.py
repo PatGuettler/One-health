@@ -34,8 +34,11 @@ CREATE TABLE IF NOT EXISTS cases (
   status TEXT DEFAULT 'suspected', outcome TEXT, reviewed_at TEXT, source TEXT DEFAULT 'note');
 CREATE TABLE IF NOT EXISTS findings (
   record_token TEXT, patient_token TEXT, clinic_token TEXT, record_date TEXT,
-  source TEXT, preferred TEXT, soc TEXT, detail TEXT,
+  source TEXT, preferred TEXT, soc TEXT, detail TEXT, age_years INTEGER,
   PRIMARY KEY (record_token, preferred));
+CREATE TABLE IF NOT EXISTS observations (
+  record_token TEXT PRIMARY KEY, patient_token TEXT, clinic_token TEXT, record_date TEXT, kind TEXT);
+CREATE INDEX IF NOT EXISTS ix_obs_kind ON observations(kind, patient_token, record_date);
 CREATE INDEX IF NOT EXISTS ix_findings_patient ON findings(patient_token, record_date);
 CREATE UNIQUE INDEX IF NOT EXISTS ux_exposures ON exposures(visit_token, product, lot, admin_date);
 CREATE INDEX IF NOT EXISTS ix_visits_patient ON visits(patient_token, visit_date);

@@ -36,6 +36,10 @@ See [`docs/06-problem-statement-and-feedback-loop.md`](docs/06-problem-statement
 - **Market (doc 09):** real but niche: ~$45–90M addressable in North America, ~$2–12M a year realistic from drug safety alone. Larger only by expanding into real-world evidence, commercial analytics and insurers.
 - **Viability (judgment-based):** ~35–45% for Track A; to be re-scored at each gate.
 
+## Website
+
+A simple project site with the mission, the problem, and a silent captioned demo video is in [`site/`](site/). It's deployed by GitHub Actions (`.github/workflows/pages.yml`) to **https://patguettler.github.io/One-health/** once GitHub Pages is enabled (Settings → Pages → Source: **GitHub Actions**). To regenerate the video, see [`scripts/README.md`](scripts/README.md).
+
 ## Demo
 
 A working demo of Track A on synthetic data lives in [`onehealth/`](onehealth/): synthetic clinic exports, PII vault and redaction, side-effect extraction, vet review queue with drafted reports, and a sponsor dashboard with event rates. All names, products and notes are fictional.

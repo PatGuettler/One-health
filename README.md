@@ -21,18 +21,16 @@ See [`docs/06-problem-statement-and-feedback-loop.md`](docs/06-problem-statement
 | [`docs/05-household-exposure-log.md`](docs/05-household-exposure-log.md) | Consumer household log of exposures and symptoms (people + pets), starting with eczema; competition, design, guardrails |
 | [`docs/06-problem-statement-and-feedback-loop.md`](docs/06-problem-statement-and-feedback-loop.md) | **Current problem statement.** Pull, capture, correlate and feed back; condition modules; tiers for getting data back to providers; competition (ChatGPT Health, b.well); revised MVP |
 | [`docs/07-gaps-and-local-deidentification.md`](docs/07-gaps-and-local-deidentification.md) | Honest reassessment: why not to sell standalone de-identification; open gaps (vet drug-safety monitoring, cross-brand product-reaction surveillance); recommended wedge |
+| [`docs/08-execution-plan.md`](docs/08-execution-plan.md) | **Current plan.** Track A (vet drug-safety signals), Track B (household ingredient log), parked items; phases, go/no-go gates, team, metrics, first two weeks |
 
 ## Current position (Dec 2026)
 
-- **Positioning:** be the *context and feedback layer* (outside data plus getting it back to clinicians, across household and pets), not another record aggregator. Consumer record aggregation is now contested by ChatGPT Health, b.well, Apple and Google.
-- **First module:** eczema / atopic dermatitis (people + dogs). More modules (migraine, asthma, GI) are added once a clinician partner signs on.
-- **Riskiest assumptions:**
-  1. Clinicians will use (and ideally order) the feedback summaries.
-  2. Families keep logging past 30 days.
-  3. Animal-health or pharma buyers will pay for pooled data (from doc 02).
-- **Viability (judgment-based, from doc 02/03):** ~20–25% for the original plan; ~35–45% for vet-focused variants. These figures haven't been re-scored for the hub direction yet.
-
-- **Latest recommendation (doc 07):** lead with **veterinary drug-safety monitoring from clinic notes** (~90% of suspected reactions go unreported; pharma has a mandatory budget). Local de-identification is a built-in component, not the product.
+- **Plan:** [`docs/08-execution-plan.md`](docs/08-execution-plan.md).
+- **Primary track (A):** veterinary drug-safety signals from clinic notes. About 90% of suspected adverse drug reactions go unreported; drug makers have mandatory safety-monitoring budgets; clinic records add denominators, so we can report rates. Local de-identification is a built-in component.
+- **Companion track (B):** household ingredient-reaction log, starting with eczema. Manual test with 5–10 families before any app is built.
+- **Parked:** human-patient hub, hospitals / HIPAA plane, standalone de-identification, human↔pet household linking. Each has a revisit condition in the plan.
+- **Next gate (week 6):** ≥2 drug-safety buyers committing to a paid pilot or LOI, ≥3 pilot clinics, and a prototype meeting accuracy targets.
+- **Viability (judgment-based):** ~35–45% for Track A; to be re-scored at each gate.
 
 ## Status
 

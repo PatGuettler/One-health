@@ -10,7 +10,7 @@ def built(tmp_path_factory):
     """Build a full synthetic dataset once per test session in a temp dir."""
     d = tmp_path_factory.mktemp("data")
     config.DATA_DIR = d
-    ds = synth.generate(seed=7, n_patients=1600)
+    ds = synth.generate(seed=7, n_patients=4000)
     synth.write(ds, d / "export")
     stats = pipeline.run(ds, d)
     db = store.connect(d / "analytics.db")

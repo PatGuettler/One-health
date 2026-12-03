@@ -164,6 +164,42 @@ HISTORICAL_CUES = (
 )
 TEMPORAL_CUES = ("since", "after", "following", "started", "post-", "days after", "after the")
 
+# Breed tendencies planted in the SYNTHETIC data so breed trends have
+# something to show. Loosely inspired by commonly cited predispositions
+# (e.g. epilepsy in herding breeds, back disease in Dachshunds, skin allergy in
+# French Bulldogs); the exact multipliers are made up.
+BREED_RISK: dict[str, dict[str, float]] = {
+    "Border Collie": {"Seizure": 4.0},
+    "Australian Shepherd": {"Seizure": 4.0},
+    "Dachshund": {"Ataxia": 5.0, "Lameness": 1.5},
+    "French Bulldog": {"Pruritus": 2.5, "Vomiting": 1.8},
+    "Labrador Retriever": {"Lameness": 2.0, "Pruritus": 1.6},
+    "Golden Retriever": {"Lameness": 2.0, "Pruritus": 1.6},
+    "German Shepherd": {"Diarrhoea": 2.2, "Lameness": 1.8},
+    "Cavalier King Charles Spaniel": {"Lethargy": 2.0},
+}
+
+# Owner-language phrases -> preferred terms, for the public lookup.
+OWNER_TERMS: dict[str, tuple[str, ...]] = {
+    "Vomiting": ("vomiting", "vomit", "vomited", "throwing up", "threw up", "throws up", "puking", "puke"),
+    "Diarrhoea": ("diarrhea", "diarrhoea", "loose stool", "loose stools", "runny poop", "runny stool"),
+    "Inappetence": ("not eating", "won't eat", "wont eat", "off his food", "off her food", "off food",
+                    "no appetite", "not hungry", "stopped eating"),
+    "Lethargy": ("lethargic", "lethargy", "tired", "low energy", "no energy", "sluggish", "sleeping a lot"),
+    "Ataxia": ("wobbly", "stumbling", "unsteady", "falling over", "can't walk straight", "off balance"),
+    "Seizure": ("seizure", "seizures", "seizing", "fit", "fits", "convulsing", "convulsions"),
+    "Polyuria/polydipsia": ("drinking a lot", "drinking more", "very thirsty", "thirsty", "peeing a lot",
+                            "urinating a lot", "peeing more"),
+    "Lameness": ("limping", "limp", "lame", "won't put weight", "favoring a leg", "favouring a leg"),
+    "Pruritus": ("itchy", "itching", "scratching", "licking paws", "chewing paws", "licking his paws",
+                 "licking her paws"),
+}
+PLAIN_NAMES: dict[str, str] = {
+    "Vomiting": "Vomiting", "Diarrhoea": "Diarrhea", "Inappetence": "Not eating",
+    "Lethargy": "Low energy", "Ataxia": "Wobbly or unsteady", "Seizure": "Seizures",
+    "Polyuria/polydipsia": "Drinking and peeing more", "Lameness": "Limping", "Pruritus": "Itching",
+}
+
 BREEDS = [
     "Labrador Retriever", "Golden Retriever", "German Shepherd", "French Bulldog",
     "Beagle", "Border Collie", "Boxer", "Dachshund", "Mixed breed", "Shih Tzu",

@@ -1,70 +1,86 @@
 WEBVTT
 
 1
-00:00:00.104 --> 00:00:05.659
+00:00:00.140 --> 00:00:05.697
 One Health Signals. This is a silent demo on synthetic data. All clinics, pets, owners and product names are fictional.
 
 2
-00:00:05.709 --> 00:00:12.058
+00:00:05.747 --> 00:00:12.104
 Every vet visit records whether a drug caused harm, but about 90% of suspected side effects are never reported.
 
 3
-00:00:12.108 --> 00:00:19.297
-This demo: 6 clinics, 1,600 dogs, 5,704 visits and 1,873 recorded doses. The doses are the denominator voluntary reports lack.
+00:00:12.154 --> 00:00:19.348
+This demo: 6 clinics, 4,000 dogs, 14,442 visits and 4,636 recorded doses. The doses are the denominator voluntary reports lack.
 
 4
-00:00:19.347 --> 00:00:25.229
-32,986 identifying details were removed, and a leak scan finds none in the stored data.
+00:00:19.398 --> 00:00:25.283
+83,532 identifying details were removed, and a leak scan finds none in the stored data.
 
 5
-00:00:25.279 --> 00:00:33.028
+00:00:25.333 --> 00:00:33.081
 How it works: ingest the records, protect identities, detect side effects, have the vet confirm, and measure rates.
 
 6
-00:00:33.078 --> 00:00:39.895
+00:00:33.131 --> 00:00:39.964
 Privacy. On the left, a raw note as the clinic keeps it, with identifying details highlighted.
 
 7
-00:00:39.945 --> 00:00:45.828
+00:00:40.014 --> 00:00:45.912
 On the right, what the platform stores. Names, phone numbers, addresses, microchips and vets are removed.
 
 8
-00:00:45.878 --> 00:00:51.969
+00:00:45.962 --> 00:00:52.053
 Dates shift by a fixed amount per animal, so the time between events stays accurate.
 
 9
-00:00:52.019 --> 00:00:58.711
+00:00:52.103 --> 00:00:58.794
 Vet review. Vets see their own patients by name. Every lookup is logged, and no one outside the clinic sees identities.
 
 10
-00:00:58.761 --> 00:01:05.541
+00:00:58.844 --> 00:01:05.624
 Each suspected case shows the drug, the side effect, the days since the dose, and the sentence that triggered it.
 
 11
-00:01:05.591 --> 00:01:13.442
+00:01:05.674 --> 00:01:13.508
 One click drafts the report. The vet checks it and submits it to the manufacturer or the FDA.
 
 12
-00:01:13.492 --> 00:01:19.487
+00:01:13.558 --> 00:01:19.567
 Confirming a case adds it to the drug’s safety record.
 
 13
-00:01:19.537 --> 00:01:25.726
+00:01:19.617 --> 00:01:25.810
 Drug-safety teams see anonymized rates for each product, compared with similar dogs that were not dosed.
 
 14
-00:01:25.776 --> 00:01:35.493
-Flexumab: increased thirst and urination in 67.6 per 1,000 dogs after dosing, versus 5.1 per 1,000 background. Flagged.
+00:01:25.860 --> 00:01:35.592
+Flexumab: increased thirst and urination in 56.8 per 1,000 dogs after dosing, versus 10.8 per 1,000 background. Flagged.
 
 15
-00:01:35.543 --> 00:01:43.744
+00:01:35.642 --> 00:01:43.841
 Behind each signal are vet-confirmed, anonymized cases, plus a breakdown by manufacturing lot.
 
 16
-00:01:43.794 --> 00:01:48.749
+00:01:43.891 --> 00:01:51.082
 A product with no real problem shows no signal. It does not flag everything.
 
 17
-00:01:48.799 --> 00:01:55.301
+00:01:51.132 --> 00:02:01.427
+A concept for pet owners: search a medicine or describe what you see. Totals only, and anything under 11 is hidden.
+
+18
+00:02:01.477 --> 00:02:07.534
+Warning signs come first. Not drinking means call the vet now, before any data.
+
+19
+00:02:07.584 --> 00:02:17.771
+Then what vets recorded: which breeds show it more than average, and which medicines came before it more than usual.
+
+20
+00:02:17.821 --> 00:02:24.278
+Itching: French Bulldogs and Labradors stand out. Breed differences that could be chance are labelled about average.
+
+21
+00:02:24.328 --> 00:02:30.831
 Our mission: make every animal’s medical record count toward safer medicines, without exposing anyone’s identity.
 

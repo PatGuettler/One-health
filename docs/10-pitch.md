@@ -62,20 +62,21 @@ Measured on synthetic data. Real-world numbers must be validated.
 
 | Claim | Demo result |
 | :--- | :--- |
-| Finds the side effects mentioned in notes | ~92% recall, ~93% precision (rule-based baseline) |
-| Recovers true signals | All 9 planted product–event signals flagged, plus 2 chance flags among the 36 non-planted pairs. That's expected when testing 45 pairs; production adds multiple-testing control and vet/safety-team review of every flag |
+| Finds the side effects mentioned in notes | ~92% recall, ~94% precision (rule-based baseline) |
+| Recovers true signals | All 9 planted product–event signals flagged, plus 1 chance flag (Flexumab vomiting) among the 36 non-planted pairs. That's expected when testing 45 pairs; production adds multiple-testing control and vet/safety-team review of every flag |
 | Doesn't cry wolf | The negative-control product shows no signal |
-| No identity leaks | 0 leaks across ~7,900 known identifiers scanned in the analytics store |
-| Links across clinics | ~100 animals matched across two clinics by hashed microchip |
+| No identity leaks | 0 leaks across ~19,400 known identifiers scanned in the analytics store |
+| Links across clinics | ~220 animals matched across two clinics by hashed microchip |
 | Tamper-evident audit | Hash-chained log of every identity lookup |
 
 ## 5-minute demo script
 
-1. **Overview (30 s):** "90% of suspected reactions never get reported. Here are six clinics, 1,600 dogs and 1,900 doses. That last number is the denominator nobody has today."
+1. **Overview (30 s):** "90% of suspected reactions never get reported. Here are six clinics, 4,000 dogs and 4,600 doses. That last number is the denominator nobody has today."
 2. **Privacy (60 s):** "Left is the raw note at the clinic; right is what we store. Names, phones, addresses, microchips and vets are gone. Dates are shifted per animal, so intervals stay true."
 3. **Vet review (90 s):** Pick a high-confidence case. "The vet sees their own patient, with the sentence that triggered it. Confirm, pick an outcome, and here's the drafted report. Ten seconds instead of twenty minutes."
 4. **Sponsor signals (90 s):** Open Flexumab. "Ataxia after dosing is several times background, and the confidence interval excludes 1. Here are the de-identified, vet-confirmed cases and the lot breakdown." Then open Dermumab: "No signal. We don't flag everything."
-5. **Close (30 s):** "In a Librela-type situation, this is the answer everyone was missing. We'd like to pilot on one of your products."
+5. **Optional, pet owners (30 s):** type "my dog is vomiting and not drinking". "Warning signs first. Then breed trends and medicines that came before it, as totals only. This is how owners find us, and every search tells us what they worry about."
+6. **Close (30 s):** "In a Librela-type situation, this is the answer everyone was missing. We'd like to pilot on one of your products."
 
 ## Objections and answers
 

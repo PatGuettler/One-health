@@ -18,7 +18,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
 
-from .vocab import BREEDS, EVENTS, EVENTS_BY_PT, PRODUCTS
+from .vocab import BREED_RISK, BREEDS, EVENTS, EVENTS_BY_PT, PRODUCTS
 
 FIRST = ["Sarah", "Michael", "Priya", "James", "Elena", "David", "Aisha", "Robert",
          "Mei", "Carlos", "Hannah", "Tomasz", "Grace", "Omar", "Lucia", "Benjamin",
@@ -263,7 +263,8 @@ def generate(seed: int = 7, n_patients: int = 1600, hard_rate: float = 0.12) -> 
             fv = new_visit_id()
             present: list[str] = []
             for ev in EVENTS:
-                p = ev.background + (product.excess.get(ev.preferred, 0.0) if product else 0.0)
+                p = ev.background * BREED_RISK.get(pet.breed, {}).get(ev.preferred, 1.0) \
+                    + (product.excess.get(ev.preferred, 0.0) if product else 0.0)
                 if r.random() < p:
                     present.append(ev.preferred)
 

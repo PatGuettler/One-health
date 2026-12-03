@@ -44,7 +44,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build")
     b.add_argument("--seed", type=int, default=7)
-    b.add_argument("--patients", type=int, default=1600)
+    b.add_argument("--patients", type=int, default=4000)
     sub.add_parser("eval")
     x = sub.add_parser("export-static")
     x.add_argument("out", nargs="?", default="site/demo")
@@ -67,7 +67,7 @@ def main(argv: list[str] | None = None) -> int:
     elif args.cmd == "serve":
         import uvicorn
         if not (config.DATA_DIR / "analytics.db").exists():
-            build(7, 1600)
+            build(7, 4000)
         uvicorn.run("onehealth.api:app", host=args.host, port=args.port)
     return 0
 

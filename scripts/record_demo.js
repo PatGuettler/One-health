@@ -114,7 +114,27 @@ const OUT = process.argv[2];
   await click(page.locator('#product-chips button[data-p="Dermumab"]'));
   await say('A product with no real problem shows no signal. It does not flag everything.', 5000);
 
-  // ---- 5. Close -----------------------------------------------------------
+  // ---- 5. Pet owners (concept) -------------------------------------------
+  await scrollTo(0);
+  await click(page.locator('button[data-tab="owners"]'));
+  await page.waitForSelector('#owner-q');
+  await say('A concept for pet owners: search a medicine or describe what you see. Totals only, and anything under 11 is hidden.', 6000);
+  await click(page.locator('#owner-q'));
+  await page.locator('#owner-q').pressSequentially('my dog is vomiting and not drinking', { delay: 45 });
+  await click(page.locator('#owner-form button'));
+  await say('Warning signs come first. Not drinking means call the vet now, before any data.', 5200);
+  await page.evaluate(() => { const el = document.querySelector('#owner-out .panel:not(.urgent) h4:last-of-type');
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 160, behavior: 'smooth' }); });
+  await wait(900);
+  await say('Then what vets recorded: which breeds show it more than average, and which medicines came before it more than usual.', 6500);
+  await scrollTo(0);
+  await page.locator('#owner-breed').selectOption('French Bulldog');
+  await page.locator('#owner-q').fill('');
+  await page.locator('#owner-q').pressSequentially('itchy and scratching', { delay: 45 });
+  await click(page.locator('#owner-form button'));
+  await say('Itching: French Bulldogs and Labradors stand out. Breed differences that could be chance are labelled about average.', 6500);
+
+  // ---- 6. Close -----------------------------------------------------------
   await card('Make every animal’s medical record count toward safer medicines.',
     'Without exposing anyone’s identity.', 'Piloting with drug-safety teams and independent clinics');
   await say('Our mission: make every animal’s medical record count toward safer medicines, without exposing anyone’s identity.', 6500);

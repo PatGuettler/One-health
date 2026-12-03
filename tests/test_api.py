@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 def test_end_to_end_review_flow(built):
     from onehealth import api
     api._db.cache_clear(); api._vault.cache_clear(); api._quality.cache_clear()
+    api._owner_index.cache_clear()
     c = TestClient(api.app)
 
     o = c.get("/api/overview").json()
@@ -44,7 +45,8 @@ def test_static_export_has_every_file_the_ui_needs(built, tmp_path):
     out = tmp_path / "demo"
     export(out)
     assert 'data-static-base="data/"' in (out / "index.html").read_text()
-    for f in ["overview.json", "examples.json", "clinics.json", "outcomes.json", "signals.json"]:
+    for f in ["overview.json", "examples.json", "clinics.json", "outcomes.json", "signals.json",
+              "owner.json"]:
         assert (out / "data" / f).exists(), f
     for cl in json.loads((out / "data" / "clinics.json").read_text()):
         queue = json.loads((out / "data" / "queue" / f"{cl['clinic_id']}.json").read_text())

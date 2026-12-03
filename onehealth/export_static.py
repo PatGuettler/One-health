@@ -30,6 +30,7 @@ def export(out_dir: Path) -> dict:
     from .vocab import PRODUCTS
 
     api._db.cache_clear(); api._vault.cache_clear(); api._quality.cache_clear()
+    api._owner_index.cache_clear()
     c = TestClient(api.app)
     get = lambda path, **params: c.get(path, params=params).raise_for_status().json()  # noqa: E731
 
@@ -56,6 +57,7 @@ def export(out_dir: Path) -> dict:
         n_cases += len(queue)
         write(f"queue/{cl['clinic_id']}.json", queue)
     write("signals.json", get("/api/sponsor/signals"))
+    write("owner.json", get("/api/owner/index"))
     for p in PRODUCTS:
         write(f"cases/{_slug(p.name)}.json", get("/api/sponsor/cases", product=p.name))
         write(f"lots/{_slug(p.name)}.json", get("/api/sponsor/lots", product=p.name))

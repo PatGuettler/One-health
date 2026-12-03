@@ -54,6 +54,7 @@
   summary { cursor: pointer; color: var(--muted); font-size: .95rem; }
   .transcript { margin: 12px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: .95rem; }
   .transcript li { display: grid; grid-template-columns: 3.5rem 1fr; gap: 8px; padding: 4px 0; }
+  .owner-note { margin: 20px 0 0; color: var(--muted); }
   .transcript time { font-variant-numeric: tabular-nums; }
 
   section { padding: 56px 0; border-top: 1px solid var(--line); }
@@ -104,28 +105,32 @@
       <track kind="captions" src="media/captions.en.vtt" srclang="en" label="English" default>
       Your browser can’t play this video. <a href="media/demo.mp4">Download it</a>.
     </video>
-    <p class="caption-note">Silent demo, 2 minutes, closed captions on. Synthetic data; product names are fictional.
+    <p class="caption-note">Silent demo, 2½ minutes, closed captions on. Synthetic data; product names are fictional.
       Prefer to click around yourself? <a href="demo/">Open the live demo</a>.</p>
     <details>
       <summary>Read the transcript</summary>
       <ol class="transcript">
         <li><time>0:00</time><span>One Health Signals. This is a silent demo on synthetic data. All clinics, pets, owners and product names are fictional.</span></li>
         <li><time>0:05</time><span>Every vet visit records whether a drug caused harm, but about 90% of suspected side effects are never reported.</span></li>
-        <li><time>0:12</time><span>This demo: 6 clinics, 1,600 dogs, 5,704 visits and 1,873 recorded doses. The doses are the denominator voluntary reports lack.</span></li>
-        <li><time>0:19</time><span>32,986 identifying details were removed, and a leak scan finds none in the stored data.</span></li>
+        <li><time>0:12</time><span>This demo: 6 clinics, 4,000 dogs, 14,442 visits and 4,636 recorded doses. The doses are the denominator voluntary reports lack.</span></li>
+        <li><time>0:19</time><span>83,532 identifying details were removed, and a leak scan finds none in the stored data.</span></li>
         <li><time>0:25</time><span>How it works: ingest the records, protect identities, detect side effects, have the vet confirm, and measure rates.</span></li>
         <li><time>0:33</time><span>Privacy. On the left, a raw note as the clinic keeps it, with identifying details highlighted.</span></li>
-        <li><time>0:39</time><span>On the right, what the platform stores. Names, phone numbers, addresses, microchips and vets are removed.</span></li>
+        <li><time>0:40</time><span>On the right, what the platform stores. Names, phone numbers, addresses, microchips and vets are removed.</span></li>
         <li><time>0:45</time><span>Dates shift by a fixed amount per animal, so the time between events stays accurate.</span></li>
         <li><time>0:52</time><span>Vet review. Vets see their own patients by name. Every lookup is logged, and no one outside the clinic sees identities.</span></li>
         <li><time>0:58</time><span>Each suspected case shows the drug, the side effect, the days since the dose, and the sentence that triggered it.</span></li>
         <li><time>1:05</time><span>One click drafts the report. The vet checks it and submits it to the manufacturer or the FDA.</span></li>
         <li><time>1:13</time><span>Confirming a case adds it to the drug’s safety record.</span></li>
         <li><time>1:19</time><span>Drug-safety teams see anonymized rates for each product, compared with similar dogs that were not dosed.</span></li>
-        <li><time>1:25</time><span>Flexumab: increased thirst and urination in 67.6 per 1,000 dogs after dosing, versus 5.1 per 1,000 background. Flagged.</span></li>
+        <li><time>1:25</time><span>Flexumab: increased thirst and urination in 56.8 per 1,000 dogs after dosing, versus 10.8 per 1,000 background. Flagged.</span></li>
         <li><time>1:35</time><span>Behind each signal are vet-confirmed, anonymized cases, plus a breakdown by manufacturing lot.</span></li>
         <li><time>1:43</time><span>A product with no real problem shows no signal. It does not flag everything.</span></li>
-        <li><time>1:48</time><span>Our mission: make every animal’s medical record count toward safer medicines, without exposing anyone’s identity.</span></li>
+        <li><time>1:51</time><span>A concept for pet owners: search a medicine or describe what you see. Totals only, and anything under 11 is hidden.</span></li>
+        <li><time>2:01</time><span>Warning signs come first. Not drinking means call the vet now, before any data.</span></li>
+        <li><time>2:07</time><span>Then what vets recorded: which breeds show it more than average, and which medicines came before it more than usual.</span></li>
+        <li><time>2:17</time><span>Itching: French Bulldogs and Labradors stand out. Breed differences that could be chance are labelled about average.</span></li>
+        <li><time>2:24</time><span>Our mission: make every animal’s medical record count toward safer medicines, without exposing anyone’s identity.</span></li>
       </ol>
     </details>
   </div>
@@ -192,6 +197,10 @@
           </ul>
         </div>
       </div>
+      <p class="owner-note"><strong>Pet owners (concept).</strong> Search a medicine or describe what you’re seeing, like
+        “my dog is vomiting and not drinking”. Warning signs come first. Then you see what vets recorded across the network, as totals only:
+        breeds that show it more than average, and medicines that came before it more often than usual.
+        <a href="demo/#owners">Try the concept</a>.</p>
     </div>
   </section>
 

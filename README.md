@@ -25,6 +25,7 @@ See [`docs/06-problem-statement-and-feedback-loop.md`](docs/06-problem-statement
 | [`docs/09-market-sizing.md`](docs/09-market-sizing.md) | Market sizing for Track A: Librela case, top-down and bottom-up estimates, expansion markets, competition, verdict |
 | [`docs/10-pitch.md`](docs/10-pitch.md) | **Pitch.** Mission, the why, the problem, selling points by audience, demo proof points, 5-minute demo script, objections |
 | [`docs/11-architecture-and-deployment.md`](docs/11-architecture-and-deployment.md) | **Stack and hosting.** Hosted centrally vs at the vet, architecture, demo → pilot → production |
+| [`docs/12-public-owner-lookup.md`](docs/12-public-owner-lookup.md) | **Public pet-owner lookup.** Should anyone be able to search a medicine or symptom ("vomiting and not drinking") and see breed trends? Yes, with guardrails: totals only, small numbers hidden, warning signs first |
 
 ## Current position (Dec 2026)
 
@@ -42,7 +43,7 @@ A simple project site with the mission, the problem, a silent captioned demo vid
 
 ## Demo
 
-A working demo of Track A on synthetic data lives in [`onehealth/`](onehealth/): synthetic clinic exports, PII vault and redaction, side-effect extraction, vet review queue with drafted reports, and a sponsor dashboard with event rates. All names, products and notes are fictional.
+A working demo of Track A on synthetic data lives in [`onehealth/`](onehealth/): synthetic clinic exports, PII vault and redaction, side-effect extraction, vet review queue with drafted reports, a sponsor dashboard with event rates, and a concept pet-owner lookup (medicine or symptom search with breed trends). All names, products and notes are fictional.
 
 ```bash
 python -m venv .venv && . .venv/bin/activate

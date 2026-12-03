@@ -19,7 +19,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import analytics, config, evaluate, review, store, synth
+from . import analytics, config, evaluate, owner, review, store, synth
 from .deid import find_spans
 from .vault import Vault
 
@@ -33,7 +33,7 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 def _db():
     if not (config.DATA_DIR / "analytics.db").exists():
         from .__main__ import build
-        build(7, 1600)
+        build(7, 4000)
     return store.connect(config.DATA_DIR / "analytics.db")
 
 
@@ -147,6 +147,17 @@ def sponsor_cases(product: str, event: str | None = None):
 @app.get("/api/sponsor/lots")
 def sponsor_lots(product: str):
     return analytics.lot_breakdown(_db(), product)
+
+
+@lru_cache(maxsize=1)
+def _owner_index() -> dict:
+    return owner.owner_index(_db())
+
+
+@app.get("/api/owner/index")
+def owner_lookup_index():
+    """Public, aggregated-only data for the pet-owner lookup (cells < 11 suppressed)."""
+    return _owner_index()
 
 
 @app.get("/api/outcomes")

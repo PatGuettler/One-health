@@ -82,3 +82,15 @@ Owners and caregivers link to an animal with a one-time code sent to the phone o
 - **Vendor-specific connector configs** for the main practice systems (field maps and auth for each API), and a read-only database connector for server-based systems.
 - **Packaging:** Windows service or small preconfigured box, auto-update, and disk encryption for the vault.
 - **Duplicate check** with reports the maker received by phone for the same case.
+
+## Organizations own their space
+
+The unit is the **organization** (a clinic, a group or a corporate network), not one machine at one clinic:
+
+- **Hosting:** each organization has its own isolated space, hosted by us, with its own keys. Staff use any device. A large group can choose its region or its own cloud account.
+- **Connections:** our team works with the organization's IT once. Cloud practice software connects through a read-only API; an office server uses the small agent above or a nightly export. Data arrives every night.
+- **People:** the admin invites staff or turns on SSO and sets roles (admin, IT, vet).
+- **Control:** the admin chooses what is shared with makers, the FDA and the public search; exports everything; and can delete all data (with a second admin confirming).
+- **Earning:** the owner add-on (the organization sets the price and keeps 70%) and a data share for each vet-approved report. See [15 · Business plan](15-business-plan.md).
+
+In the demo, the Organization tab (`onehealth/static/org.js`) shows all of this. The sign-in page (`site/login/`) has one card per role: vet, practice manager, IT, owner, caregiver, drug-safety team and operator.

@@ -14,3 +14,18 @@ cp demo.mp4 demo.webm poster.jpg captions.en.vtt ../site/media/
 ```
 
 Rebuild the data before each recording: the walkthrough confirms a case, which changes the database.
+
+# Rebuilding the product safety data (`site/products/data/`)
+
+The "Is this pet product safe?" page uses official records only:
+
+- **FDA-regulated animal drugs:** DailyMed's animal label bulk file (SPL XML), from https://dailymed.nlm.nih.gov/dailymed/spl-resources-all-drug-labels.cfm (the "Animal" zip, about 1.3 GB).
+- **EPA-registered pet pesticides** (flea and tick collars, spot-ons, shampoos, sprays): EPA's PPIS bulk files plus the public PPLS product API.
+- **FDA adverse-event counts** by ingredient come from `site/owners/data/`, so build that first (`build_fda_owner_data.py`).
+
+```bash
+python3 scripts/fetch_epa_pet_products.py path/to/ppis path/to/ppls.jsonl    # about 20 min; resumes
+python3 scripts/build_product_data.py path/to/animal.zip path/to/ppls.jsonl  # writes site/products/data/
+```
+
+Official notices (FDA isoxazoline communication, Librela letter, EPA Seresto review and OIG report, EPA spot-on evaluation) are listed by hand in `NOTICES` in `build_product_data.py`. Add new ones there.

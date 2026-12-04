@@ -26,6 +26,9 @@ See [`docs/06-problem-statement-and-feedback-loop.md`](docs/06-problem-statement
 | [`docs/10-pitch.md`](docs/10-pitch.md) | **Pitch.** Mission, the why, the problem, selling points by audience, demo proof points, 5-minute demo script, objections |
 | [`docs/11-architecture-and-deployment.md`](docs/11-architecture-and-deployment.md) | **Stack and hosting.** Hosted centrally vs at the vet, architecture, demo → pilot → production |
 | [`docs/12-public-owner-lookup.md`](docs/12-public-owner-lookup.md) | **Public pet-owner lookup.** Should anyone be able to search a medicine or symptom ("vomiting and not drinking") and see breed trends? Yes, with guardrails: totals only, small numbers hidden, warning signs first |
+| [`docs/13-no-new-work-for-clinics.md`](docs/13-no-new-work-for-clinics.md) | How clinics take part with no new work |
+| [`docs/14-clinic-agent-and-reporting.md`](docs/14-clinic-agent-and-reporting.md) | Reading every record area, verified owners, episode review, reports out |
+| [`docs/15-business-plan.md`](docs/15-business-plan.md) | **Business plan.** Who pays: drug-maker subscriptions, owner add-on (70% to the vet organization), data share to vets, free public search; onboarding with the organization's IT; unit economics; validation |
 
 ## Current position (Dec 2026)
 

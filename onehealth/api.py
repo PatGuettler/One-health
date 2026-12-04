@@ -78,7 +78,16 @@ def overview():
         "leaks": len(q["privacy"]["leaks"]),
         "identifiers_checked": q["privacy"]["identifiers"],
         "audit_chain_valid": _vault().verify_audit_chain(),
+        "other_records": _vcount("records"),
+        "linked_users": _vcount("users"),
     }
+
+
+def _vcount(table: str) -> int:
+    v = _vault().db
+    if not v.execute("SELECT 1 FROM sqlite_master WHERE name=?", (table,)).fetchone():
+        return 0
+    return v.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
 
 
 @app.get("/api/pipeline/examples")

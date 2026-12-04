@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pet Product Safety Search</title>
+<meta name="description" content="Search any pet medicine, flea collar, spot-on or shampoo. See who regulates it, whether it is approved or registered, the official label warnings, government safety notices and what has been reported to the FDA.">
+<style>
+
+  :root {
+    color-scheme: light;
+    --bg: #ffffff; --soft: #f5f6f8; --line: #e3e6ea;
+    --text: #17191c; --muted: #5b636e; --accent: #1b64be; --on-accent: #ffffff;
+    --series-a: #257de0; --series-b: #f47230; --critical: #c62f30; --critical-bg: #fdeeee; --note-bg: #fff6e0; --ok: #0a7d1c; --epa: #6a3fa6; --warn: #8a5a00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #121416; --soft: #1b1e22; --line: #2c3036;
+      --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e;
+      --series-a: #338ced; --series-b: #e76624; --critical: #f07172; --critical-bg: #2d1a1b; --note-bg: #2b2513; --ok: #5cc46e; --epa: #b99af0; --warn: #e5b85a;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #121416; --soft: #1b1e22; --line: #2c3036;
+    --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e;
+    --series-a: #338ced; --series-b: #e76624; --critical: #f07172; --critical-bg: #2d1a1b; --note-bg: #2b2513; --ok: #5cc46e; --epa: #b99af0; --warn: #e5b85a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 0 16px; }
+  header.top { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; gap: 12px; flex-wrap: wrap; }
+  .mark { font-weight: 700; letter-spacing: -.01em; color: var(--text); text-decoration: none; }
+  .mark span { color: var(--accent); }
+  a { color: var(--accent); }
+  .link { color: var(--muted); text-decoration: none; font-size: .95rem; }
+  .link:hover { color: var(--text); }
+  h1 { font-size: clamp(1.8rem, 4.5vw, 2.6rem); line-height: 1.15; letter-spacing: -.02em; margin: 24px 0 10px; }
+  .lede { color: var(--muted); font-size: 1.05rem; max-width: 62ch; margin: 0 0 20px; }
+  .species { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+  .species button, .chip { font: inherit; font-size: .9rem; border: 1px solid var(--line); background: var(--bg); color: var(--text);
+    border-radius: 99px; padding: 4px 12px; cursor: pointer; }
+  .species button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .species select { font: inherit; font-size: .9rem; border-radius: 99px; padding: 4px 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+  form { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+  input, select, button { font: inherit; color: var(--text); }
+  input[type="search"] { flex: 1 1 340px; min-width: 0; padding: 12px 14px; font-size: 1.05rem; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--bg); }
+  label.breed { display: flex; flex-direction: column; font-size: .8rem; color: var(--muted); gap: 2px; flex: 0 1 220px; }
+  label.breed select { padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); }
+  button.go { padding: 12px 20px; border-radius: 10px; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 600; cursor: pointer; }
+  input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible, .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+  .examples .chip { background: var(--soft); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+
+  #out { margin-top: 18px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
+  .filters button { font: inherit; font-size: .88rem; border: 1px solid var(--line); background: var(--bg); color: var(--text);
+    border-radius: 99px; padding: 4px 12px; cursor: pointer; }
+  .filters button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .filters .sep { width: 1px; background: var(--line); margin: 0 4px; }
+  .count { color: var(--muted); font-size: .9rem; margin: 14px 0 6px; }
+  .list { display: grid; gap: 8px; }
+  .item { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; text-align: left; width: 100%; font: inherit; color: var(--text);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer; }
+  .item:hover { border-color: var(--accent); }
+  .item .n { font-weight: 650; }
+  .item .m { grid-column: 1 / -1; color: var(--muted); font-size: .88rem; }
+  .badge { display: inline-flex; align-items: center; gap: 5px; font-size: .78rem; font-weight: 600; border-radius: 99px; padding: 2px 9px; white-space: nowrap; height: fit-content; }
+  .b-ok { background: rgb(10 125 28 / .12); color: var(--ok); }
+  .b-mid { background: rgb(27 100 190 / .12); color: var(--accent); }
+  .b-epa { background: rgb(115 70 175 / .13); color: var(--epa); }
+  .b-no { background: var(--note-bg); color: var(--warn); }
+  .flag { color: var(--critical); font-weight: 600; font-size: .82rem; }
+  .detail { border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin: 10px 0 18px; }
+  .detail h2 { margin: 0; font-size: 1.5rem; letter-spacing: -.01em; line-height: 1.2; }
+  .back { font: inherit; background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0; margin: 0 0 10px; }
+  .who { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: center; background: var(--soft); border-radius: 12px; padding: 12px 14px; margin: 14px 0; }
+  .who .seal { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .95rem; color: #fff; }
+  .seal.fda { background: #1b64be; } .seal.epa { background: #7346af; } .seal.none { background: #9a6b00; }
+  .who p { margin: 0; font-size: .95rem; }
+  .who b { display: block; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin: 10px 0; }
+  .facts div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .facts dt { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .facts dd { margin: 2px 0 0; font-weight: 600; font-size: .95rem; word-break: break-word; }
+  .detail h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 20px 0 8px; }
+  .notice { border-left: 4px solid var(--critical); background: var(--critical-bg); border-radius: 8px; padding: 10px 14px; margin: 8px 0; }
+  .notice b { display: block; }
+  .notice p { margin: 4px 0; font-size: .93rem; }
+  .notice .src { font-size: .85rem; }
+  .warn { border: 1px solid var(--line); border-radius: 10px; margin: 6px 0; }
+  .warn summary { cursor: pointer; padding: 8px 12px; font-weight: 600; }
+  .warn p { margin: 0; padding: 0 12px 10px; font-size: .92rem; color: var(--text); }
+  .rep { display: grid; grid-template-columns: minmax(110px, 180px) 1fr auto; gap: 6px 10px; align-items: center; font-size: .93rem; }
+  .rep .bar { height: 9px; border-radius: 0 4px 4px 0; background: var(--series-a); min-width: 2px; }
+  .ings { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { display: inline-block; border: 1px solid var(--line); border-radius: 99px; padding: 1px 10px; font-size: .88rem; background: var(--soft); }
+  .howto { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+  .howto div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: .92rem; }
+  footer { color: var(--muted); font-size: .85rem; border-top: 1px solid var(--line); margin-top: 40px; padding: 18px 0 30px; }
+  @media (max-width: 560px) { .rep { grid-template-columns: 90px 1fr auto; } .item { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="../"><span>◎</span> One Health Signals</a>
+    <nav><a class="link" href="../how/">How it works</a> &nbsp;·&nbsp; <a class="link" href="../products/" aria-current="page">Product safety</a> &nbsp;·&nbsp; <a class="link" href="../owners/">Symptoms lookup</a> &nbsp;·&nbsp; <a class="link" href="../privacy/">Privacy</a> &nbsp;·&nbsp; <a class="link" href="../login/">Sign in</a></nav>
+  </header>
+  <h1>Is this pet product safe?</h1>
+  <p class="lede">Medicines, flea collars, spot-ons, shampoos. Official records only: who regulates it, its label warnings, government notices, and problems reported to the FDA.</p>
+  <form id="f" role="search">
+    <label class="sr-only" for="q">Product, ingredient or maker</label>
+    <input id="q" type="search" autocomplete="off" placeholder="e.g. Seresto, Bravecto, flea collar, permethrin">
+    <button class="go">Search</button>
+  </form>
+  <div class="examples" id="ex"></div>
+  <div class="filters" id="filters" role="group" aria-label="Filters"></div>
+  <div id="out" aria-live="polite"></div>
+  <footer id="foot"></footer>
+</div>
+<script src="products.js"></script>
+</body>
+</html>

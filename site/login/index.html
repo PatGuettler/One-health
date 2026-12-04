@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign In</title>
+<meta http-equiv="refresh" content="0; url=../app/#signin">
+<style>
+  :root { --bg: #fff; --text: #17191c; --accent: #1b64be; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #121416; --text: #eef0f2; --accent: #6aabf1; } }
+  :root[data-theme="dark"] { --bg: #121416; --text: #eef0f2; --accent: #6aabf1; }
+  body { background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, sans-serif; padding: 40px 16px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body><p>Opening sign-in… <a href="../app/#signin">Continue</a></p>
+<script>location.replace("../app/#signin");</script>
+</body>
+</html>

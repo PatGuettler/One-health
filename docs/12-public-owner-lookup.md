@@ -116,3 +116,15 @@ The owner page is a **channel, not the product**. Don't sell owner data and don'
 - `GET /api/owner/index`, exported to `site/app/data/owner.json`.
 - UI: the `owners` tab in `onehealth/static/app.js` (query parsing, red flags, panels).
 - Tests: `tests/test_owner.py`. They check that no number under 11 is published, that no identifiers appear, and that the planted breed and drug patterns are found.
+
+## Product safety search (`site/products/`)
+
+Owners can also look up a **product**, including flea and tick collars, spot-ons and shampoos, and see official facts only:
+
+- **Who regulates it:** FDA-approved, FDA conditional, or not FDA-approved (from the DailyMed label's marketing category), or an EPA-registered pesticide (from EPA's product record).
+- **Label facts:** ingredients and strengths, species, label warnings and pests, with a link to the official label.
+- **Official notices:** the FDA isoxazoline communication, the Librela letter, the EPA Seresto review and OIG report, and the EPA spot-on evaluation.
+- **FDA reports** by ingredient, linking to the lookup above.
+- **Where to report a problem:** the FDA for drugs, NPIC and EPA for pesticides.
+
+There are no reviews, ratings or blog content. Vaccines and biologics such as Cytopoint are licensed by USDA and are not covered yet. To rebuild the data, see `scripts/README.md`.

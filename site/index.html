@@ -82,6 +82,11 @@
   .loop svg { flex: none; width: 34px; height: 22px; color: var(--accent); }
 
   /* Diagram 3: clinic effort */
+  .earn { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .earn > div { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .earn b { font-size: 1.05rem; }
+  .earn p { margin: 6px 0 0; color: var(--muted); font-size: .95rem; }
+  @media (max-width: 760px) { .earn { grid-template-columns: 1fr; } }
   .effort { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
   .effort > div { padding: 18px; border-left: 1px solid var(--line); }
   .effort > div:first-child { border-left: 0; }
@@ -131,15 +136,15 @@
 <div class="wrap">
   <header class="top">
     <div class="mark"><span>◎</span> One Health Signals</div>
-    <nav><a class="link" href="privacy/">Privacy</a> &nbsp;·&nbsp; <a class="link" href="owners/">Animal medicine lookup</a> &nbsp;·&nbsp; <a class="link" href="app/">App</a></nav>
+    <nav><a class="link" href="how/">How it works</a> &nbsp;·&nbsp; <a class="link" href="products/">Product safety</a> &nbsp;·&nbsp; <a class="link" href="privacy/">Privacy</a> &nbsp;·&nbsp; <a class="link" href="login/">Sign in</a></nav>
   </header>
 </div>
 
 <main>
   <div class="wrap hero">
     <h1>Every animal’s record, counted toward safer medicines.</h1>
-    <p class="lede">We find drug side effects across the whole record clinics already keep, plus what verified owners see at home. Clinics change nothing.</p>
-    <a class="btn" href="app/">Open the app</a><a class="btn ghost" href="#demo">Watch the video</a>
+    <p class="lede">We find drug side effects across the whole record vets already keep, plus what verified owners see at home. Vets change nothing, and they earn from it.</p>
+    <a class="btn" href="login/">Try a demo sign-in</a><a class="btn ghost" href="how/">See how it works</a>
   </div>
 
   <section id="problem">
@@ -160,7 +165,7 @@
   <section id="how">
     <div class="wrap">
       <h2>How it works</h2>
-      <p class="sub">We connect to the practice software the clinic already uses, cloud or office server, and lock identities away in the clinic’s own private space.</p>
+      <p class="sub">We connect to the practice software the clinic already uses, cloud or office server, and lock identities away in the organization’s own private space.</p>
       <div class="flow">
         <div class="ins">
           <div class="node">
@@ -176,7 +181,7 @@
         </div>
         <div class="arrow" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h19M17 8l6 6-6 6"/></svg></div>
         <div class="node us">
-          <span class="tag">Hosted for the clinic</span>
+          <span class="tag">Hosted for your organization</span>
           <h3>One Health</h3>
           <ul><li>Identities locked away</li><li>Side effects found in every area</li><li>Linked to recent doses</li><li>Rates vs similar animals</li></ul>
         </div>
@@ -193,15 +198,27 @@
 
   <section id="clinic">
     <div class="wrap">
-      <h2>What the clinic does</h2>
-      <p class="sub">Almost nothing. No new software, no new steps, no data entry. <a href="privacy/">How we keep it private</a>.</p>
+      <h2>What vets do</h2>
+      <p class="sub">Almost nothing. Their IT team and ours connect the systems once. <a href="privacy/">How we keep it private</a>.</p>
       <div class="effort">
-        <div><span class="when">Once</span><p class="what">Say yes</p><p class="how">Approve read-only access to your practice software. We do the setup. Nothing to install on staff laptops or tablets.</p><div class="meter"><i style="width:12%"></i></div></div>
-        <div><span class="when">Every day</span><p class="what">Nothing</p><p class="how">Keep writing notes the way you do now.</p><div class="meter"><i style="width:0"></i></div></div>
+        <div><span class="when">Once</span><p class="what">IT connects</p><p class="how">We work with your IT team to connect each system read-only. We build it. Nothing on staff laptops or tablets.</p><div class="meter"><i style="width:12%"></i></div></div>
+        <div><span class="when">Every day</span><p class="what">Nothing</p><p class="how">New records arrive overnight. Vets work exactly as they do now.</p><div class="meter"><i style="width:0"></i></div></div>
         <div><span class="when">A few times a month</span><p class="what">One click</p><p class="how">Mark what’s related on any device. One report covers every medicine and reaction. Skipping is fine.</p><div class="meter"><i style="width:6%"></i></div></div>
       </div>
       <div class="never" aria-label="What clinics never do">
         <span class="lbl">Never</span><span><svg viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg>New software to learn</span><span><svg viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg>Forms to fill</span><span><svg viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg>Duplicate entry</span><span><svg viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg>Sharing client identities</span><span><svg viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg>Cost</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="earn">
+    <div class="wrap">
+      <h2>How vets earn</h2>
+      <p class="sub">The organization owns its data and its people. It decides what to offer.</p>
+      <div class="earn">
+        <div><b>Owner add-on</b><p>Clients pay a monthly fee for medicine history, check-ins and safety alerts. You set the price and keep 70%.</p></div>
+        <div><b>Data share</b><p>Drug makers pay for de-identified safety data. You get a fee for every report your vets approve.</p></div>
+        <div><b>Reports filed for you</b><p>Required FDA reports go out complete, with no paperwork for your team.</p></div>
       </div>
     </div>
   </section>
@@ -226,8 +243,8 @@
   <section id="owners">
     <div class="wrap">
       <div class="lookup">
-        <p><b>Have an animal on a medicine?</b>Search it, or describe what you’re seeing. Any species, all 1.4 million FDA reports.</p>
-        <a class="btn" href="owners/">Animal medicine lookup</a>
+        <p><b>Is a pet product safe?</b>Medicines, flea collars, spot-ons. Official FDA and EPA records, plus 1.4 million FDA reports.</p>
+        <a class="btn" href="products/">Product safety search</a>
       </div>
     </div>
   </section>

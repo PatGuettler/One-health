@@ -170,14 +170,49 @@ const OA_OFFLINE = (() => {
 })();
 
 /* ---------- the phone screens ---------- */
-function ownerApp({ api, $, esc }) {
+/* Demo sign-in: runs the real link flow (request a code to the contact on
+   file, read it from the dev inbox, verify). A caregiver is invited by that
+   owner first. Returns the session token. */
+async function demoOwnerSignIn(api, kind) {
+  const post = (path, body, token) => api(path, { method: "POST", body: JSON.stringify(body),
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
+  const codeFor = async (to) => {
+    const msgs = (await api("/api/dev/messages?after=0")).filter((m) => m.to === to);
+    const m = msgs[msgs.length - 1];
+    return { code: m.text.match(/code is (\d{6})/)[1], invite: (m.text.match(/Invite: (\S+)/) || [])[1], id: m.id };
+  };
+  // same animal for the owner and the sitter, across sign-ins
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem("onehealth-demo-pet") || "null"); } catch { /* private mode */ }
+  if (!s) {
+    s = (await api("/api/app/samples"))[0];
+    try { localStorage.setItem("onehealth-demo-pet", JSON.stringify(s)); } catch { /* private mode */ }
+  }
+  const r = await post("/api/link/request", { contact: s.phone, clinic_id: s.clinic_id, patient_id: s.patient_id });
+  let c = await codeFor(s.phone);
+  let token = (await post("/api/link/verify", { request_id: r.request_id, code: c.code })).token;
+  if (kind === "caregiver") {
+    const who = "sam.sitter@example.net";
+    await post(`/api/me/animals/${encodeURIComponent(s.clinic_id)}/${encodeURIComponent(s.patient_id)}/invite`,
+      { contact: who, role: "sitter" }, token);
+    c = await codeFor(who);
+    token = (await post("/api/link/verify", { request_id: c.invite, code: c.code })).token;
+  }
+  return { token, lastMsg: c.id, label: kind === "caregiver" ? `${s.name} (sitter)` : `${s.name} (owner)` };
+}
+
+function ownerApp({ api, $, esc, demo }) {
   const TOKEN_KEY = "onehealth-owner-session";
   const ACCOUNTS_KEY = "onehealth-owner-accounts";
   const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "null") ?? d; } catch { return d; } };
   const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
   let token = get(TOKEN_KEY, null);
-  let view = { screen: token ? "animals" : "start" };
   let lastMsg = 0, messages = [];
+  if (demo) {
+    token = demo.token; lastMsg = demo.lastMsg; put(TOKEN_KEY, token);
+    put(ACCOUNTS_KEY, [{ token, label: demo.label }, ...get(ACCOUNTS_KEY, []).filter((a) => a.label !== demo.label)].slice(0, 4));
+  }
+  let view = { screen: token ? "animals" : "start" };
   const screen = $("#oa-screen"), toast = $("#oa-toast");
   const authed = (path, opts = {}) => api(path, { ...opts, headers: { ...(opts.headers || {}), Authorization: `Bearer ${token}`,
     ...(opts.body ? { "Content-Type": "application/json" } : {}) } });

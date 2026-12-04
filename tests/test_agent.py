@@ -156,6 +156,7 @@ def test_confirmed_case_reaches_each_destination_once_with_no_owner_identity(sma
     db, vault = store.connect(tmp_path / "analytics.db"), Vault(tmp_path / "vault.db")
     case = db.execute("SELECT * FROM cases ORDER BY case_id LIMIT 1").fetchone()
     review_case(db, vault, case["case_id"], "confirmed", "Recovered", actor="vet")
+    # report covers every pair the vet confirmed for this animal and day
 
     class Flaky:
         name, fails, got = "maker", 1, []
@@ -178,11 +179,13 @@ def test_confirmed_case_reaches_each_destination_once_with_no_owner_identity(sma
     files = list((tmp_path / "esg-outbound").glob("*.json"))
     assert len(files) == 1 and len(Flaky.got) == 1
     payload = json.loads(files[0].read_text())
-    assert payload["event"]["term"] == case["preferred"]
-    assert payload["event"]["outcome"] == "Recovered/Normal"
+    assert [e["term"] for e in payload["events"]] == [case["preferred"]]
+    assert payload["events"][0]["outcome"] == "Recovered/Normal"
+    assert payload["assessments"] == [{"product": case["product"], "lot": case["lot"],
+                                       "event": case["preferred"], "assessment": "Related (attending veterinarian)"}]
     # real (unshifted) date, worked out on the clinic side
     real = vault.visit(case["visit_token"])["visit_date"]
-    assert payload["event"]["seen"] == real
+    assert payload["events"][0]["seen"] == real
     text = files[0].read_text()
     v = vault.visit(case["visit_token"])
     p = vault.patient_at_clinic(v["clinic_id"], v["local_patient_id"])
@@ -196,7 +199,7 @@ def test_dismissing_withdraws_an_unsent_report(small, tmp_path):
     db, vault = store.connect(tmp_path / "analytics.db"), Vault(tmp_path / "vault.db")
     cid = db.execute("SELECT case_id FROM cases LIMIT 1").fetchone()[0]
     review_case(db, vault, cid, "confirmed", None)
-    review_case(db, vault, cid, "dismissed", None)
+    review_case(db, vault, cid, "dismissed", None, reason="other_cause")
     sink = submit.FolderSink(tmp_path / "out")
     assert submit.send_pending(vault, [sink]) == {"sent": 0, "failed": 0}
     assert not (tmp_path / "out").exists()
@@ -206,7 +209,7 @@ def test_reviews_survive_new_batches(small, tmp_path):
     pipeline.run(small, tmp_path)
     db, vault = store.connect(tmp_path / "analytics.db"), Vault(tmp_path / "vault.db")
     c = db.execute("SELECT * FROM cases LIMIT 1").fetchone()
-    review_case(db, vault, c["case_id"], "dismissed", None)
+    review_case(db, vault, c["case_id"], "dismissed", None, reason="not_happened")
     pipeline.ingest(synth.Dataset([], [], [], small.visits[:5], [], {}), vault, db)
     pipeline.build_cases(db)
     row = db.execute("SELECT status FROM cases WHERE visit_token=? AND product=? AND preferred=?",

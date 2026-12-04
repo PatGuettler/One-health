@@ -1,0 +1,1 @@
+[{"reason":"not_happened","label":"Didn't happen (the record was misread)"},{"reason":"other_cause","label":"Another cause (illness, diet, existing condition)"},{"reason":"wrong_drug","label":"Happened, but not linked to this medicine"},{"reason":"too_vague","label":"Not enough information"},{"reason":"duplicate","label":"Already reported"}]

@@ -10,6 +10,8 @@ or inside the on-site edge agent (see docs/11-architecture-and-deployment.md).
 
 from __future__ import annotations
 
+import hashlib
+
 import json
 from dataclasses import asdict
 from collections import defaultdict
@@ -232,6 +234,12 @@ def ingest(ds: Dataset, vault: Vault, db) -> dict:
             "linked_patients": sum(1 for r in links if r["n"] > 1)}
 
 
+def episode_key(patient_token: str, event_date: str) -> str:
+    """One animal, one day: every drug and reaction seen together is reviewed
+    and reported together (a single report can name several of each)."""
+    return hashlib.sha256(f"{patient_token}|{event_date}".encode()).hexdigest()[:16]
+
+
 def build_cases(db) -> int:
     """A suspected case = an affirmed event 1..N days after a dose, found in a
     visit note or any other record area (labs, vitals, diagnoses, documents,
@@ -258,11 +266,12 @@ def build_cases(db) -> int:
         days = int(round(date.fromisoformat(r["visit_date"]).toordinal()
                          - date.fromisoformat(r["admin_date"]).toordinal()))
         db.execute("INSERT INTO cases (visit_token, patient_token, clinic_token, product, lot, "
-                   "preferred, soc, sentence, days_since_dose, onset_days, confidence) "
-                   "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                   "preferred, soc, sentence, days_since_dose, onset_days, confidence, event_date, episode) "
+                   "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                    (r["visit_token"], r["patient_token"], r["clinic_token"], r["product"],
                     r["lot"], r["preferred"], r["soc"], r["sentence"], days, r["onset_days"],
-                    confidence(m, r["product"])))
+                    confidence(m, r["product"]), r["visit_date"],
+                    episode_key(r["patient_token"], r["visit_date"])))
     # Findings from every other record area. Skip one that repeats a note case
     # for the same animal, dose and event: one report per reaction.
     have = {(r["patient_token"], r["product"], r["lot"], r["preferred"]) for r in db.execute(
@@ -283,10 +292,11 @@ def build_cases(db) -> int:
         days = date.fromisoformat(r["record_date"]).toordinal() - date.fromisoformat(r["admin_date"]).toordinal()
         conf = "low" if r["source"] == "linked_user" else "medium"
         db.execute("INSERT INTO cases (visit_token, patient_token, clinic_token, product, lot, "
-                   "preferred, soc, sentence, days_since_dose, onset_days, confidence, source) "
-                   "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                   "preferred, soc, sentence, days_since_dose, onset_days, confidence, source, "
+                   "event_date, episode) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                    (r["record_token"], r["patient_token"], r["clinic_token"], r["product"], r["lot"],
-                    r["preferred"], r["soc"], r["detail"], days, None, conf, r["source"]))
+                    r["preferred"], r["soc"], r["detail"], days, None, conf, r["source"],
+                    r["record_date"], episode_key(r["patient_token"], r["record_date"])))
         n_find += 1
     for (vt, prod, lot, pref), k in kept.items():
         db.execute("UPDATE cases SET status=?, outcome=?, reviewed_at=? WHERE visit_token=? "

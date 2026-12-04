@@ -5,7 +5,9 @@ on the clinic side, next to the vault, because only there are the real dates
 known. It carries no owner or pet identity: the FDA and drug makers don't
 need them. The reporter is the clinic.
 
-    review_case(confirmed) ──► outbox (vault DB) ──► each destination, retried until delivered
+    review_episode ──► one report per animal and day (all confirmed medicines
+                       and reactions) ──► outbox (vault DB) ──► each destination,
+                       retried until delivered
 
 Payload: the VICH GL42 data elements that FDA CVM uses for animal drug
 adverse event reports (GFI #188), as JSON. Destinations:
@@ -35,7 +37,7 @@ from .vocab import PRODUCTS_BY_NAME
 
 OUTBOX_SCHEMA = """
 CREATE TABLE IF NOT EXISTS outbox (
-  report_key TEXT PRIMARY KEY, case_id INTEGER, created_at TEXT, status TEXT,
+  report_key TEXT PRIMARY KEY, episode TEXT, created_at TEXT, status TEXT,
   payload TEXT);
 CREATE TABLE IF NOT EXISTS deliveries (
   report_key TEXT, destination TEXT, status TEXT, attempts INTEGER DEFAULT 0,
@@ -54,60 +56,117 @@ def ensure(vault: Vault) -> None:
     vault.db.executescript(OUTBOX_SCHEMA)
 
 
-def report_key(case: dict) -> str:
-    raw = "|".join(str(case[k]) for k in ("visit_token", "product", "lot", "preferred"))
-    return hashlib.sha256(raw.encode()).hexdigest()[:24]
+def report_key(episode: str) -> str:
+    return hashlib.sha256(f"report|{episode}".encode()).hexdigest()[:24]
 
 
-def build_payload(db, vault: Vault, case_id: int, reporter_name: str | None = None) -> dict:
-    c = db.execute("""
+SOURCE_LABEL = {"note": "Veterinary record", "lab": "Laboratory result", "vital": "Recorded vital sign",
+                "diagnosis": "Diagnosis", "document": "Clinical document",
+                "linked_user": "Reported by a verified owner or caregiver, confirmed by the veterinarian"}
+
+
+def build_payload(db, vault: Vault, episode: str, reporter_name: str | None = None) -> dict | None:
+    """One report for one animal's day: every medicine and every reaction the
+    vet confirmed, plus which medicine the vet linked to which reaction.
+    None if the vet confirmed nothing."""
+    cs = db.execute("""
         SELECT c.*, p.species, p.breed, p.sex, v.age_years
         FROM cases c JOIN patients p ON p.patient_token = c.patient_token
-        LEFT JOIN visits v ON v.visit_token = c.visit_token WHERE c.case_id=?""", (case_id,)).fetchone()
-    if c is None:
-        raise KeyError(case_id)
-    src = vault.source(c["visit_token"])            # real date, clinic side only
+        LEFT JOIN visits v ON v.visit_token = c.visit_token
+        WHERE c.episode=? AND c.status='confirmed' ORDER BY c.case_id""", (episode,)).fetchall()
+    if not cs:
+        return None
+    c0 = cs[0]
+    src = vault.source(c0["visit_token"])            # real date, clinic side only
     clinic = vault.clinic(src["clinic_id"])
     seen = date.fromisoformat(src["date"])
-    age = c["age_years"]
+    age = next((c["age_years"] for c in cs if c["age_years"] is not None), None)
     if age is None:                                  # non-visit record: work it out clinic-side
         b = date.fromisoformat(vault.patient_at_clinic(src["clinic_id"], src["local_patient_id"])["birthdate"])
         age = seen.year - b.year - ((seen.month, seen.day) < (b.month, b.day))
-    exposed = seen - timedelta(days=c["days_since_dose"])
-    onset = exposed + timedelta(days=c["onset_days"]) if c["onset_days"] is not None else None
-    prod = PRODUCTS_BY_NAME.get(c["product"].lower())
-    key = report_key(dict(c))
+    products: dict[tuple, dict] = {}
+    events: dict[str, dict] = {}
+    pairs, narrative, sources = [], [], []
+    for c in cs:
+        exposed = (seen - timedelta(days=c["days_since_dose"])).isoformat()
+        prod = PRODUCTS_BY_NAME.get(c["product"].lower())
+        pr = products.setdefault((c["product"], c["lot"]), {
+            "name": c["product"], "lot": c["lot"], "route": prod.route if prod else None,
+            "first_exposure": exposed, "last_exposure": exposed})
+        pr["first_exposure"], pr["last_exposure"] = min(pr["first_exposure"], exposed), max(pr["last_exposure"], exposed)
+        onset = (date.fromisoformat(exposed) + timedelta(days=c["onset_days"])).isoformat() \
+            if c["onset_days"] is not None else seen.isoformat()
+        ev = events.setdefault(c["preferred"], {
+            "term": c["preferred"], "terminology": "VeDDRA preferred term",
+            "system_organ_class": c["soc"], "onset": onset, "seen": seen.isoformat()})
+        ev["onset"] = min(ev["onset"], onset)
+        pairs.append({"product": c["product"], "lot": c["lot"], "event": c["preferred"],
+                      "assessment": "Related (attending veterinarian)"})
+        if c["sentence"] not in narrative:
+            narrative.append(c["sentence"])
+        lab = SOURCE_LABEL.get(c["source"] or "note", "Veterinary record")
+        if lab not in sources:
+            sources.append(lab)
+    outcome = OUTCOME_GL42.get(c0["outcome"] or "Unknown", "Unknown")
+    for ev in events.values():
+        ev.update(outcome=outcome, serious=c0["outcome"] == "Died/euthanised")
+    key = report_key(episode)
     return {
         "standard": "VICH GL42 data elements (FDA CVM GFI #188), JSON",
         "report": {"unique_id": f"US-OHS-{key}", "type": "Spontaneous",
                    "first_received": _now().date().isoformat(), "country": "US"},
         "reporter": {"type": "Veterinarian", "name": reporter_name or "Attending veterinarian",
                      "organisation": clinic["name"], "state": clinic["state"], "country": "US"},
-        "animal": {"species": c["species"], "breed": c["breed"], "sex": c["sex"],
+        "animal": {"species": c0["species"], "breed": c0["breed"], "sex": c0["sex"],
                    "age_years": age, "number_treated": 1, "number_affected": 1},
-        "product": {"name": c["product"], "lot": c["lot"],
-                    "route": prod.route if prod else None,
-                    "first_exposure": exposed.isoformat(), "last_exposure": exposed.isoformat()},
-        "event": {"term": c["preferred"], "terminology": "VeDDRA preferred term",
-                  "system_organ_class": c["soc"],
-                  "onset": (onset or seen).isoformat(), "seen": seen.isoformat(),
-                  "outcome": OUTCOME_GL42.get(c["outcome"] or "Unknown", "Unknown"),
-                  "serious": c["outcome"] == "Died/euthanised"},
-        "narrative": c["sentence"],
-        "source": {"note": "Veterinary record", "lab": "Laboratory result", "vital": "Recorded vital sign",
-                   "diagnosis": "Diagnosis", "document": "Clinical document",
-                   "linked_user": "Reported by a verified owner or caregiver, confirmed by the veterinarian"
-                   }.get(c["source"] or "note", "Veterinary record"),
+        "products": list(products.values()),
+        "events": list(events.values()),
+        "assessments": pairs,
+        "narrative": " ".join(narrative),
+        "sources": sources,
     }
 
 
-def enqueue(db, vault: Vault, case_id: int, reporter_name: str | None = None) -> str:
+def sync_report(db, vault: Vault, episode: str, reporter_name: str | None = None) -> str | None:
+    """Bring the outbox in line with the vet's decisions for this episode.
+
+    Nothing confirmed: withdraw anything not yet delivered. Otherwise queue the
+    report, replacing an unsent one. If it was already delivered and the vet
+    has since changed what it says, a follow-up report goes out under the same
+    case number (GL42 follow-ups), so nobody gets the same report twice."""
     ensure(vault)
-    payload = build_payload(db, vault, case_id, reporter_name)
-    key = payload["report"]["unique_id"].removeprefix("US-OHS-")
-    vault.db.execute("INSERT INTO outbox VALUES (?,?,?,?,?) ON CONFLICT(report_key) DO UPDATE "
-                     "SET payload=excluded.payload, status='queued' WHERE outbox.status='withdrawn'",
-                     (key, case_id, _now().isoformat(), "queued", json.dumps(payload)))
+    base = report_key(episode)
+    payload = build_payload(db, vault, episode, reporter_name)
+    rows = vault.db.execute("SELECT * FROM outbox WHERE report_key=? OR report_key LIKE ? "
+                            "ORDER BY created_at", (base, base + "-fu%")).fetchall()
+    latest = rows[-1] if rows else None
+    if payload is None:
+        if latest is not None:
+            withdraw(vault, latest["report_key"])
+        return None
+    def gist(p):
+        return (p["products"], [{k: v for k, v in e.items() if k != "seen"} for e in p["events"]],
+                p["assessments"])
+    delivered = [r for r in rows if r["status"] == "done"]
+    if delivered and gist(json.loads(delivered[-1]["payload"])) == gist(payload):
+        if latest["status"] == "queued":      # changed, then changed back before it went out
+            withdraw(vault, latest["report_key"])
+        return delivered[-1]["report_key"]
+    body = json.dumps(payload)
+    if latest is None or latest["status"] in ("queued", "withdrawn"):
+        key = latest["report_key"] if latest else base
+        if latest and key != base:
+            payload["report"]["follow_up_to"] = f"US-OHS-{base}"
+            body = json.dumps(payload)
+        vault.db.execute("INSERT INTO outbox VALUES (?,?,?,?,?) ON CONFLICT(report_key) DO UPDATE "
+                         "SET payload=excluded.payload, status='queued'",
+                         (key, episode, _now().isoformat(), "queued", body))
+        vault.db.execute("DELETE FROM deliveries WHERE report_key=? AND status='withdrawn'", (key,))
+    else:   # already delivered, and the vet has changed what it says
+        key = f"{base}-fu{len(rows)}"
+        payload["report"]["follow_up_to"] = f"US-OHS-{base}"
+        vault.db.execute("INSERT INTO outbox VALUES (?,?,?,?,?)",
+                         (key, episode, _now().isoformat(), "queued", json.dumps(payload)))
     vault.db.commit()
     return key
 

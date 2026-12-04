@@ -31,7 +31,11 @@ CREATE TABLE IF NOT EXISTS cases (
   case_id INTEGER PRIMARY KEY AUTOINCREMENT, visit_token TEXT, patient_token TEXT,
   clinic_token TEXT, product TEXT, lot TEXT, preferred TEXT, soc TEXT, sentence TEXT,
   days_since_dose INTEGER, onset_days INTEGER, confidence TEXT,
-  status TEXT DEFAULT 'suspected', outcome TEXT, reviewed_at TEXT, source TEXT DEFAULT 'note');
+  status TEXT DEFAULT 'suspected', outcome TEXT, reviewed_at TEXT, source TEXT DEFAULT 'note',
+  event_date TEXT, episode TEXT);
+CREATE TABLE IF NOT EXISTS feedback (
+  visit_token TEXT, product TEXT, lot TEXT, preferred TEXT, source TEXT, sentence TEXT,
+  reason TEXT, comment TEXT, created_at TEXT, PRIMARY KEY (visit_token, product, lot, preferred));
 CREATE TABLE IF NOT EXISTS findings (
   record_token TEXT, patient_token TEXT, clinic_token TEXT, record_date TEXT,
   source TEXT, preferred TEXT, soc TEXT, detail TEXT, age_years INTEGER,
@@ -54,4 +58,8 @@ def connect(path: Path) -> sqlite3.Connection:
     cols = {r[1] for r in db.execute("PRAGMA table_info(cases)")}
     if "source" not in cols:  # databases made before record areas were added
         db.execute("ALTER TABLE cases ADD COLUMN source TEXT DEFAULT 'note'")
+    for col in ("event_date", "episode"):  # ... or before reviews were grouped by animal and day
+        if col not in cols:
+            db.execute(f"ALTER TABLE cases ADD COLUMN {col} TEXT")
+    db.execute("CREATE INDEX IF NOT EXISTS ix_cases_episode ON cases(episode)")
     return db

@@ -118,14 +118,55 @@ def clinic_queue(clinic_id: str):
 class ReviewIn(BaseModel):
     decision: str
     outcome: str | None = None
+    reason: str | None = None
+    comment: str | None = None
 
 
 @app.post("/api/cases/{case_id}/review")
 def review_case(case_id: int, body: ReviewIn):
     try:
-        return review.review_case(_db(), _vault(), case_id, body.decision, body.outcome)
+        return review.review_case(_db(), _vault(), case_id, body.decision, body.outcome,
+                                  reason=body.reason, comment=body.comment)
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
+    except KeyError as e:
+        raise HTTPException(404, "case not found") from e
+
+
+class PairDecision(BaseModel):
+    case_id: int
+    decision: str
+    reason: str | None = None
+    comment: str | None = None
+
+
+class EpisodeReviewIn(BaseModel):
+    decisions: list[PairDecision]
+    outcome: str | None = None
+
+
+@app.post("/api/episodes/{episode}/review")
+def review_episode(episode: str, body: EpisodeReviewIn):
+    """All of one animal's medicines and reactions for one day, decided together.
+    Confirmed pairs go out as one report; each 'not related' needs a reason."""
+    try:
+        return review.review_episode(_db(), _vault(), episode, [d.model_dump() for d in body.decisions],
+                                     body.outcome)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+    except KeyError as e:
+        raise HTTPException(404, "not found") from e
+
+
+@app.get("/api/review/reasons")
+def review_reasons():
+    return [{"reason": k, "label": v} for k, v in review.REASONS.items()]
+
+
+@app.get("/api/feedback")
+def feedback():
+    """What vets' 'not related' decisions tell the detector (de-identified)."""
+    return review.feedback_summary(_db())
 
 
 @app.get("/api/cases/{case_id}/report")

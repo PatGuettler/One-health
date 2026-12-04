@@ -296,6 +296,7 @@ def generate(seed: int = 7, n_patients: int = 1600, hard_rate: float = 0.12) -> 
 
     prod_weights = [p.weight for p in PRODUCTS]
     r2 = random.Random(seed * 7919 + 1)        # separate stream for the other record areas
+    r3 = random.Random(seed * 104729 + 3)   # co-medication: own stream, the rest of the data is unchanged
     rec_ids: dict[str, int] = {}
     labs: list = []
     vitals: list = []
@@ -363,7 +364,15 @@ def generate(seed: int = 7, n_patients: int = 1600, hard_rate: float = 0.12) -> 
                              f"changes in behaviour and call if concerned.")
                 admins.append(Administration(cl.clinic_id, where.local_id, iv, product.name, lot,
                                              day.isoformat()))
+                # some animals get a second medicine at the same visit
+                co = r3.choice([p for p in PRODUCTS if p.name != product.name]) if r3.random() < 0.18 else None
+                if co:
+                    co_lot = r3.choice(co.lots)
+                    lines.append(f"Also started {co.name} ({co.route.split(' (')[0].lower()}). Lot {co_lot}.")
+                    admins.append(Administration(cl.clinic_id, where.local_id, iv, co.name, co_lot,
+                                                 day.isoformat()))
             else:
+                co = None
                 lines.append("P: Continue current care. Recheck in 2-4 weeks.")
             if r.random() < 0.5:
                 lines.append(f"Owner phone {owner.phone}; email summary to {owner.email}.")
@@ -378,7 +387,8 @@ def generate(seed: int = 7, n_patients: int = 1600, hard_rate: float = 0.12) -> 
             present: list[str] = []
             for ev in EVENTS:
                 p = ev.background * BREED_RISK.get(pet.breed, {}).get(ev.preferred, 1.0) \
-                    + (product.excess.get(ev.preferred, 0.0) if product else 0.0)
+                    + (product.excess.get(ev.preferred, 0.0) if product else 0.0) \
+                    + (co.excess.get(ev.preferred, 0.0) if co else 0.0)
                 if r.random() < p:
                     present.append(ev.preferred)
 

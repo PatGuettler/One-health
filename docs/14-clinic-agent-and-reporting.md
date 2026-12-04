@@ -57,9 +57,18 @@ Two routes, both supported by the outbox:
 
 ## Not built yet
 
+- **Interaction signals** for specific medicine combinations.
 - **Owner app as a native mobile app** (today it's a web app) and push notifications.
 - **Vault encryption at rest** inside the database file (today: disk encryption on the box).
 - **Vet sign-off on the lab and vital rules** (reference ranges, weight-drop and fever thresholds).
+## Vet review: one decision per animal and day
+
+The queue groups every suspected medicine-reaction pair for one animal on one day (notes, labs, vitals, documents, owner reports). For each pair the vet picks **Related** or **Not related**; "not related" needs a reason (didn't happen, another cause, not this medicine, not enough information, already reported) and takes an optional comment.
+
+- **One report out** names every confirmed medicine and reaction plus which medicine the vet linked to which reaction (`products`, `events`, `assessments`), as GL42 allows. If the vet changes a report that was already delivered, a follow-up goes out referencing the first; nothing is sent twice.
+- **Feedback to the detector:** each "not related" is stored with its reason and the comment, names removed (`feedback` table). `review.feedback_examples` yields labelled examples for tuning the extraction rules or a language model's instructions; events vets reject 30%+ of the time are flagged for a fix. The vet review tab shows the summary.
+- **Co-medication:** rates count visits after one monitored medicine alone; visits after two are shown separately, so one drug's side effects aren't blamed on another. (Interaction signals for specific pairs: not built yet.)
+
 ## Owner app
 
 Owners and caregivers link to an animal with a one-time code sent to the phone or email the clinic already has (`onehealth/linked.py`, `onehealth/notify.py`). Owners can invite a sitter, groomer or other vet, and remove them. Reports go into the vet's queue with the source shown and a filter by record area; only confirmed cases leave the clinic.

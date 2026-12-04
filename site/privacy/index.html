@@ -85,6 +85,7 @@
 
   /* protections */
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .grid.two { grid-template-columns: repeat(2, 1fr); }
   .tile { border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
   .tile svg { width: 22px; height: 22px; color: var(--accent); }
   .tile h3 { margin: 8px 0 2px; font-size: 1rem; }
@@ -111,7 +112,7 @@
     .row3 .ar { transform: rotate(90deg); }
     .grid { grid-template-columns: 1fr 1fr; }
   }
-  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+  @media (max-width: 520px) { .grid, .grid.two { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -121,29 +122,29 @@
     <nav><a class="link" href="./" aria-current="page">Privacy</a> &nbsp;·&nbsp; <a class="link" href="../owners/">Animal medicine lookup</a> &nbsp;·&nbsp; <a class="link" href="../app/">App</a></nav>
   </header>
 
-  <h1>Your records stay at your clinic.</h1>
-  <p class="lede">Names and contact details never leave. Here is exactly what does.</p>
+  <h1>Your records stay yours.</h1>
+  <p class="lede">Names and contact details stay locked in your clinic’s own private space. Here is exactly what leaves it.</p>
 </div>
 
 <main>
   <section>
     <div class="wrap">
       <h2>Where the data goes</h2>
-      <p class="sub">Our agent runs at your clinic. It does the privacy work before anything leaves the building.</p>
+      <p class="sub">Your team uses it in a browser on any laptop, tablet or phone. Nothing to install on their devices.</p>
       <div class="map">
         <div class="left">
         <div class="clinic">
-          <span class="label">Your clinic</span>
-          <div class="node"><h3>Practice software</h3><p>Unchanged. We only read: notes, doses, labs, vitals, diagnoses, documents.</p></div>
+          <span class="label">Your clinic’s data</span>
+          <div class="node"><h3>Practice software</h3><p>Cloud or office server, unchanged. We only read: notes, doses, labs, vitals, diagnoses, documents.</p></div>
           <div class="arrow" aria-label="read-only"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h19M17 8l6 6-6 6"/></svg><span>read-only</span></div>
           <div class="node agent">
-            <h3>One Health agent</h3><p>Removes identities, finds side effects</p>
-            <div class="vault"><b><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Local vault</b><span>Names, contacts, raw notes, real dates</span></div>
+            <h3>One Health</h3><p>Removes identities, finds side effects. Hosted for you, or on your own server if you prefer.</p>
+            <div class="vault"><b><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Your vault</b><span>Names, contacts, raw notes, real dates. Locked with your clinic’s own key.</span></div>
           </div>
         </div>
           <div class="people">
             <div class="up"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 24V5M8 11l6-6 6 6"/></svg><span>code to contact on file</span></div>
-            <div class="node"><h3>Verified owners &amp; caregivers</h3><p>Linked to their own animal only. What they report is stored at the clinic.</p></div>
+            <div class="node"><h3>Verified owners &amp; caregivers</h3><p>Linked to their own animal only. What they report goes to your vault.</p></div>
           </div>
         </div>
         <div class="arrow" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h19M17 8l6 6-6 6"/></svg></div>
@@ -157,9 +158,20 @@
 
   <section>
     <div class="wrap">
+      <h2>How we connect</h2>
+      <p class="sub">Whatever your practice software is, staff devices are never touched.</p>
+      <div class="grid two">
+        <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.2 9.1 4.5 4.5 0 0 0 7 18z"/></svg><h3>Cloud practice software</h3><p>You approve read-only access in your software’s settings. Nothing is installed anywhere.</p></div>
+        <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="7" rx="1.5"/><rect x="4" y="14" width="16" height="7" rx="1.5"/><path d="M8 6.5h.01M8 17.5h.01"/></svg><h3>Software on an office server</h3><p>A small read-only connector on that server sends new records out. Prefer identities never leave? It can lock them away right there.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
       <h2>What stays, what leaves</h2>
       <div class="split">
-        <div class="col stay"><h3><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Stays at your clinic</h3>
+        <div class="col stay"><h3><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Stays in your vault</h3>
           <ul>
             <li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--muted)"><path d='M8 8l8 8M16 8l-8 8'/></svg>Owner names, phone, email, address</li>
             <li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--muted)"><path d='M8 8l8 8M16 8l-8 8'/></svg>Pet names</li>
@@ -198,7 +210,7 @@
       <h2>How we keep it secure</h2>
       <div class="grid">
         <div class="tile"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><h3>Read-only</h3><p>We can’t change or delete anything in your records.</p></div>
-        <div class="tile"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><h3>Encrypted</h3><p>In transit and at rest. Outbound connections only; nothing can connect in.</p></div>
+        <div class="tile"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><h3>Encrypted</h3><p>In transit and at rest, with a separate key for each clinic. No clinic can see another’s.</p></div>
         <div class="tile"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><h3>Checked every time</h3><p>Every release is scanned for any known name or number. One match blocks it.</p></div>
         <div class="tile"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><h3>Dates shifted</h3><p>Each animal’s dates move by a fixed secret amount, so timing is kept but real dates aren’t.</p></div>
         <div class="tile"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/></svg><h3>Every lookup logged</h3><p>Only your own vets see names. Every view, link and report is written to a tamper-evident log.</p></div>
@@ -213,7 +225,7 @@
       <p class="sub">You won’t notice it running.</p>
       <div class="light">
         <span>Reads only what changed</span><span>Small batches</span><span>After hours, if you prefer</span>
-        <span>Slows down when your system is busy</span><span>Low priority on your computer</span><span>No new steps for staff</span>
+        <span>Slows down when your system is busy</span><span>Nothing installed on staff devices</span><span>No new steps for staff</span>
       </div>
     </div>
   </section>

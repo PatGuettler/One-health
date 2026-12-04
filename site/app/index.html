@@ -57,7 +57,7 @@
     <div class="row-between">
       <div>
         <h2>Vet review queue</h2>
-        <p class="lede small">Only the clinic sees names. One click per case.</p>
+        <p class="lede small">Only the clinic sees names. One decision per animal: mark what’s related, say why for what isn’t.</p>
       </div>
       <label class="select">Clinic
         <select id="clinic-select"></select>
@@ -66,6 +66,11 @@
     <div class="queue-stats" id="queue-stats"></div>
     <div class="src-filter" id="src-filter" role="group" aria-label="Filter by record area"></div>
     <div id="queue"></div>
+    <section class="fb" aria-labelledby="fb-title">
+      <h3 id="fb-title">What vets are teaching the detector</h3>
+      <p class="meta">Every “not related”, with its reason, becomes a labelled example. Events vets keep rejecting are flagged for a fix. Comments are stripped of names first.</p>
+      <div id="feedback"></div>
+    </section>
   </section>
 
   <!-- SPONSOR -->

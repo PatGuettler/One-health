@@ -125,16 +125,17 @@ const OA_OFFLINE = (() => {
         if (body.temp_c >= 39.7) findings.push("Pyrexia");
         s.reports.push({ uid, clinic_id: cid, patient_id: pid, date: day, text, findings, role: link.role });
         // link each finding to a medicine given 1-30 days before, as the server does
-        const med = a.medicines.find((x) => { const g = (new Date(day) - new Date(x.date)) / 864e5; return g >= 1 && g <= 30; });
-        if (med) {
-          let red = text;
-          for (const [w, tag] of [[a.name, "[PET]"], ...a.owner.split(" ").map((x) => [x, "[OWNER]"])]) {
-            red = red.replace(new RegExp(`\\b${reEsc(w)}\\b`, "g"), tag);
-          }
+        const meds = a.medicines.filter((x) => { const g = (new Date(day) - new Date(x.date)) / 864e5; return g >= 1 && g <= 30; });
+        let red = text;
+        for (const [w, tag] of [[a.name, "[PET]"], ...a.owner.split(" ").map((x) => [x, "[OWNER]"])]) {
+          red = red.replace(new RegExp(`\\b${reEsc(w)}\\b`, "g"), tag);
+        }
+        for (const med of meds) {
           const days = Math.round((new Date(day) - new Date(med.date)) / 864e5);
           for (const f of findings) {
             s.seq += 1;
             s.cases.push({ case_id: 900000 + s.seq, clinic_id: cid, status: "suspected", outcome: null,
+              episode: `app-${cid}-${pid}-${day}`,
               confidence: "low", source: "linked_user", record_kind: `linked_user:${link.role}`,
               patient_name: a.name, patient_id: pid, owner: a.owner, visit_date: day, raw_note: text,
               product: med.product, lot: med.lot, preferred: f, soc: d.soc[f] || "General signs or symptoms",
@@ -143,7 +144,8 @@ const OA_OFFLINE = (() => {
                 status: "Draft - to be reviewed and submitted by the attending veterinarian",
                 product: { name: med.product, lot: med.lot },
                 animal: { species: a.species, breed: a.breed, sex: a.sex },
-                event: { preferred_term: f, days_since_dose: days, outcome: "Not yet recorded" },
+                event: { preferred_term: f, system_organ_class: d.soc[f] || "General signs or symptoms",
+                  days_since_dose: days, outcome: "Not yet recorded" },
                 narrative_source: red, submit_to: ["Manufacturer (per label contact)", "FDA CVM (Form FDA 1932a)"] } });
           }
         }

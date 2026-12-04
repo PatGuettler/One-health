@@ -6,7 +6,7 @@ import pytest
 
 from onehealth import evaluate, linked, pipeline, store, submit, synth
 from onehealth.records import Diagnosis, Document, LabResult, Vital
-from onehealth.review import clinic_queue
+from onehealth.review import clinic_queue, review_case
 from onehealth.vault import Vault
 
 
@@ -58,8 +58,10 @@ def test_labs_vitals_diagnoses_and_documents_become_cases(world):
     # the vet sees the source in their queue, and the report works from it
     q = [c for c in clinic_queue(db, vault, cid) if c["source"] == "lab"]
     assert q and q[0]["record_kind"] == "lab" and q[0]["patient_name"]
-    p = submit.build_payload(db, vault, q[0]["case_id"])
-    assert p["event"]["seen"] == _day(a, 5) and p["source"] == "Laboratory result"
+    assert submit.build_payload(db, vault, q[0]["episode"]) is None      # nothing confirmed yet
+    review_case(db, vault, q[0]["case_id"], "confirmed", "Recovered")
+    p = submit.build_payload(db, vault, q[0]["episode"])
+    assert p["events"][0]["seen"] == _day(a, 5) and "Laboratory result" in p["sources"]
 
 
 def test_finding_that_repeats_a_note_case_is_not_doubled(world):

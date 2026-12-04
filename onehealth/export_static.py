@@ -49,6 +49,8 @@ def export(out_dir: Path) -> dict:
     clinics = get("/api/clinics")
     write("clinics.json", clinics)
     write("outcomes.json", list(review.OUTCOMES))
+    write("reasons.json", get("/api/review/reasons"))
+    write("feedback.json", get("/api/feedback"))
     n_cases = 0
     for cl in clinics:
         queue = get(f"/api/clinics/{cl['clinic_id']}/queue")

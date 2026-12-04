@@ -48,6 +48,37 @@ async function staticApi(path, opts = {}) {
       (b.case_id >= 900000) - (a.case_id >= 900000) ||
       CONF_RANK[a.confidence] - CONF_RANK[b.confidence] || a.case_id - b.case_id);
   }
+  if (p === "review/reasons") return getJSON("reasons.json");
+  if ((m = p.match(/^episodes\/([\w-]+)\/review$/))) {
+    const body = JSON.parse(opts.body || "{}");
+    const at = new Date().toISOString();
+    for (const d of body.decisions) {
+      if (d.decision === "dismissed" && !d.reason) throw Object.assign(new Error("Pick a reason"), { status: 400 });
+      const c = queueCases.find((x) => x.case_id === d.case_id) || {};
+      let comment = d.comment;
+      for (const [w, tag] of [[c.patient_name, "[PET]"], ...String(c.owner || "").split(" ").map((x) => [x, "[OWNER]"])]) {
+        if (comment && w) comment = comment.replace(new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi"), tag);
+      }
+      localReviews[d.case_id] = { status: d.decision, outcome: d.decision === "confirmed" ? body.outcome : null,
+        reason: d.reason || null, comment: comment || null, reviewed_at: at };
+    }
+    saveLocal();
+    return { episode: m[1] };
+  }
+  if (p === "feedback") {
+    const f = structuredClone(await getJSON("feedback.json"));
+    const label = Object.fromEntries((await getJSON("reasons.json")).map((r) => [r.reason, r.label]));
+    for (const [id, r] of Object.entries(localReviews)) {
+      f.reviewed += 1;
+      if (r.status !== "dismissed" || !r.reason) continue;
+      f.not_related += 1;
+      f.reasons.find((x) => x.reason === r.reason).n += 1;
+      const c = queueCases.find((x) => x.case_id === Number(id));
+      if (r.comment && c) f.comments.unshift({ event: c.preferred, product: c.product, source: c.source, reason: label[r.reason], comment: r.comment });
+    }
+    f.comments = f.comments.slice(0, 8);
+    return f;
+  }
   if ((m = p.match(/^cases\/(\d+)\/review$/))) {
     const body = JSON.parse(opts.body || "{}");
     localReviews[m[1]] = { status: body.decision, outcome: body.outcome ?? null, reviewed_at: new Date().toISOString() };
@@ -167,33 +198,50 @@ async function privacy() {
 /* ---------- vet review ---------- */
 let OUTCOMES = [];
 async function review() {
-  OUTCOMES = await api("/api/outcomes");
+  [OUTCOMES, REASONS] = await Promise.all([api("/api/outcomes"), api("/api/review/reasons")]);
   const clinics = await api("/api/clinics");
   const sel = $("#clinic-select");
   sel.innerHTML = clinics.map((c) => `<option value="${esc(c.clinic_id)}">${esc(c.name)}</option>`).join("");
   sel.addEventListener("change", loadQueue);
   loadQueue();
+  loadFeedback();
 }
+let REASONS = [];
+let queueCases = [], queueSource = "all";
+const drafts = {};          // episode -> {case_id: {decision, reason, comment}} while the vet decides
 async function loadQueue() {
-  const q = await api(`/api/clinics/${encodeURIComponent($("#clinic-select").value)}/queue`);
-  const count = (s) => q.filter((c) => c.status === s).length;
-  $("#queue-stats").innerHTML = `<span class="pill">${count("suspected")} awaiting review</span>
-    <span class="pill">${count("confirmed")} confirmed</span><span class="pill">${count("dismissed")} dismissed</span>`;
-  queueCases = q;
+  queueCases = await api(`/api/clinics/${encodeURIComponent($("#clinic-select").value)}/queue`);
   renderQueue();
 }
-let queueCases = [], queueSource = "all";
-function renderQueue() {
-  const q = queueCases;
+function episodes(q) {
+  const m = new Map();
+  for (const c of q) {
+    const k = c.episode || `case-${c.case_id}`;
+    if (!m.has(k)) m.set(k, []);
+    m.get(k).push(c);
+  }
+  return [...m].map(([ep, cases]) => ({ ep, cases, pending: cases.some((c) => c.status === "suspected") }));
+}
+function renderHeader(eps) {
+  const n = (f) => eps.filter(f).length;
+  const pl = (k, one, many) => `${fmt(k)} ${k === 1 ? one : many}`;
+  $("#queue-stats").innerHTML = `<span class="pill">${pl(n((e) => e.pending), "animal", "animals")} awaiting review</span>
+    <span class="pill">${pl(n((e) => !e.pending && e.cases.some((c) => c.status === "confirmed")), "report", "reports")} approved</span>
+    <span class="pill">${n((e) => !e.pending && e.cases.every((c) => c.status === "dismissed"))} not related</span>`;
   const counts = {};
-  for (const c of q) counts[c.source || "note"] = (counts[c.source || "note"] || 0) + 1;
+  for (const e of eps) for (const s of new Set(e.cases.map((c) => c.source || "note"))) counts[s] = (counts[s] || 0) + 1;
   const order = ["note", "lab", "vital", "diagnosis", "document", "linked_user"].filter((s) => counts[s]);
   if (queueSource !== "all" && !counts[queueSource]) queueSource = "all";
-  $("#src-filter").innerHTML = [["all", "All", q.length], ...order.map((s) => [s, SOURCE[s], counts[s]])]
-    .map(([s, label, n]) => `<button type="button" data-src="${s}" aria-pressed="${s === queueSource}">${esc(label)}<span class="n">${n}</span></button>`).join("");
-  const shown = queueSource === "all" ? q : q.filter((c) => (c.source || "note") === queueSource);
-  $("#queue").innerHTML = shown.slice(0, 60).map(caseCard).join("") ||
+  $("#src-filter").innerHTML = [["all", "All", eps.length], ...order.map((s) => [s, SOURCE[s], counts[s]])]
+    .map(([s, label, k]) => `<button type="button" data-src="${s}" aria-pressed="${s === queueSource}">${esc(label)}<span class="n">${k}</span></button>`).join("");
+}
+function renderQueue() {
+  const eps = episodes(queueCases);
+  renderHeader(eps);
+  const shown = queueSource === "all" ? eps : eps.filter((e) => e.cases.some((c) => (c.source || "note") === queueSource));
+  $("#queue").innerHTML = shown.slice(0, 40).map((e) => episodeCard(e)).join("") ||
     `<p class="meta">No suspected cases for this clinic.</p>`;
+  document.querySelectorAll("#queue .ep").forEach(refreshCard);
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest("#src-filter button");
@@ -221,47 +269,177 @@ function recordText(c) {
   if (c.record_kind === "vital:temp_c") return `Temperature ${c.raw_note} °C`;
   return c.raw_note;
 }
-function caseCard(c) {
-  const done = c.status !== "suspected";
-  const opts = OUTCOMES.map((o) => `<option ${o === c.outcome ? "selected" : ""}>${esc(o)}</option>`).join("");
-  return `<div class="case ${done ? "done" : ""}" id="case-${c.case_id}">
+const uniq = (xs) => [...new Set(xs)];
+const PLURAL_SRC = { note: "visit notes", lab: "lab results", vital: "vital signs", diagnosis: "diagnoses",
+  document: "documents", linked_user: "owner-app reports" };
+function draftFor(ep, cases) {
+  if (!drafts[ep]) {
+    drafts[ep] = {};
+    for (const c of cases) {
+      drafts[ep][c.case_id] = c.status === "suspected" ? {} :
+        { decision: c.status, reason: c.reason || (c.status === "dismissed" ? "" : undefined), comment: c.comment || "" };
+    }
+  }
+  return drafts[ep];
+}
+function episodeCard({ ep, cases, pending }, flash = "") {
+  const c0 = cases[0];
+  const d = draftFor(ep, cases);
+  const outcome = cases.find((c) => c.outcome)?.outcome;
+  const opts = OUTCOMES.map((o) => `<option ${o === outcome ? "selected" : ""}>${esc(o)}</option>`).join("");
+  const reasonOpts = (sel) => `<option value="">Why not related?</option>` +
+    REASONS.map((r) => `<option value="${esc(r.reason)}" ${r.reason === sel ? "selected" : ""}>${esc(r.label)}</option>`).join("");
+  const evidence = [];
+  for (const c of cases) if (!evidence.some((x) => x.sentence === c.sentence)) evidence.push(c);
+  const meds = uniq(cases.map((c) => c.product)), rx = uniq(cases.map((c) => c.preferred));
+  const nApproved = cases.filter((c) => c.status === "confirmed").length;
+  const status = pending ? "" : nApproved
+    ? `<span class="status-confirmed">✓ Report approved</span>` : `<span class="status-dismissed">Not related</span>`;
+  return `<div class="case ep ${pending ? "" : "done"}" data-ep="${esc(ep)}">
     <div class="case-head">
-      <div><div class="case-title">${esc(c.patient_name)} · ${esc(c.preferred)} after ${esc(c.product)}</div>
-        <div class="meta"><span class="src src-${esc(c.source || "note")}">${esc(sourceLabel(c))}</span>
-          ${esc(c.patient_id)} · owner ${esc(c.owner)} · ${esc(c.visit_date)} ·
-          ${esc(c.days_since_dose)} days after dose · lot ${esc(c.lot)}</div></div>
-      <div><span class="badge ${c.confidence}" data-tip="How strongly the note ties the event to the drug">${esc(c.confidence)} confidence</span>
-        ${done ? ` <span class="status-${c.status}">${c.status === "confirmed" ? "✓ Confirmed" : "Dismissed"}</span>` : ""}</div>
+      <div><div class="case-title">${esc(c0.patient_name)} · ${esc(c0.visit_date)}</div>
+        <div class="meta">${esc(c0.patient_id)} · owner ${esc(c0.owner)} ·
+          ${meds.length} medicine${meds.length > 1 ? "s" : ""} · ${rx.length} reaction${rx.length > 1 ? "s" : ""}</div></div>
+      <div>${status}</div>
     </div>
-    <div class="quote">${esc(c.sentence)}</div>
+    ${flash ? `<div class="flash" role="status">${esc(flash)}</div>` : ""}
+    ${evidence.map((c) => `<div class="quote"><span class="src src-${esc(c.source || "note")}">${esc(sourceLabel(c))}</span> ${esc(c.sentence)}</div>`).join("")}
+    <table class="pairs"><thead><tr><th>Reaction</th><th>Medicine</th><th>Related?</th></tr></thead><tbody>
+    ${cases.map((c) => {
+      const x = d[c.case_id] || {};
+      return `<tr data-case="${c.case_id}">
+        <td><b>${esc(c.preferred)}</b><div class="meta">${esc(c.soc)}</div></td>
+        <td>${esc(c.product)}<div class="meta">${esc(c.days_since_dose)} days after dose · lot ${esc(c.lot)} ·
+          <span class="badge ${c.confidence}" data-tip="How strongly the record ties the reaction to the medicine">${esc(c.confidence)}</span></div></td>
+        <td><div class="seg" role="group" aria-label="${esc(c.preferred)} after ${esc(c.product)}">
+          <button type="button" data-dec="confirmed" aria-pressed="${x.decision === "confirmed"}">Related</button>
+          <button type="button" data-dec="dismissed" aria-pressed="${x.decision === "dismissed"}">Not related</button></div>
+          <div class="why" ${x.decision === "dismissed" ? "" : "hidden"}>
+            <select data-reason aria-label="Reason">${reasonOpts(x.reason)}</select>
+            <input data-comment maxlength="500" placeholder="What did we get wrong? (optional)" value="${esc(x.comment || "")}">
+          </div></td></tr>`;
+    }).join("")}
+    </tbody></table>
     <div class="actions">
+      ${cases.length > 1 ? `<button class="linkish" data-all>All related</button>` : ""}
       <label class="meta">Outcome <select data-outcome>${opts}</select></label>
-      <button class="btn primary" data-act="confirmed">Confirm</button>
-      <button class="btn" data-act="dismissed">Dismiss</button>
-      <button class="btn" data-report>Draft report</button>
+      <button class="btn primary" data-send>Approve</button>
+      <button class="btn" data-report>Preview report</button>
+      <span class="meta" data-hint></span>
     </div>
-    <details><summary>${(c.source || "note") === "note" ? "Full note" : "Full record"}</summary><div class="note">${esc(recordText(c))}</div></details>
+    <details><summary>${cases.every((c) => (c.source || "note") === "note") ? "Full note" : "Full record"}</summary>
+      ${uniq(cases.map((c) => recordText(c))).map((t) => `<div class="note">${esc(t)}</div>`).join("")}</details>
   </div>`;
 }
+function refreshCard(card) {
+  const ep = card.dataset.ep, d = drafts[ep] || {};
+  const cases = queueCases.filter((c) => (c.episode || `case-${c.case_id}`) === ep);
+  const undecided = cases.filter((c) => !d[c.case_id]?.decision).length;
+  const noReason = cases.filter((c) => d[c.case_id]?.decision === "dismissed" && !d[c.case_id].reason).length;
+  const rel = cases.filter((c) => d[c.case_id]?.decision === "confirmed");
+  const btn = $("[data-send]", card), hint = $("[data-hint]", card);
+  btn.disabled = undecided > 0 || noReason > 0;
+  const done = cases.every((c) => c.status !== "suspected");
+  btn.textContent = rel.length ? (done ? "Update report" : "Approve & send to FDA and maker")
+    : undecided ? "Approve" : "Save: not related";
+  hint.textContent = undecided ? `${undecided} to decide` : noReason ? "Pick a reason for each “not related”"
+    : rel.length ? `One report: ${uniq(rel.map((c) => c.product)).join(" + ")} → ${uniq(rel.map((c) => c.preferred)).join(", ")}`
+    : "Nothing is sent";
+}
 $("#queue").addEventListener("click", async (e) => {
-  const card = e.target.closest(".case"); if (!card) return;
-  const id = card.id.replace("case-", "");
-  if (e.target.dataset.act) {
+  const card = e.target.closest(".ep"); if (!card) return;
+  const ep = card.dataset.ep, d = drafts[ep];
+  const dec = e.target.closest("[data-dec]");
+  if (dec) {
+    const tr = dec.closest("tr"), id = tr.dataset.case;
+    d[id] = { ...(d[id] || {}), decision: dec.dataset.dec };
+    tr.querySelectorAll("[data-dec]").forEach((b) => b.setAttribute("aria-pressed", String(b === dec)));
+    $(".why", tr).hidden = dec.dataset.dec !== "dismissed";
+    if (dec.dataset.dec === "dismissed") $("[data-reason]", tr).focus();
+    refreshCard(card);
+  } else if ("all" in e.target.dataset) {
+    card.querySelectorAll('[data-dec="confirmed"]').forEach((b) => b.click());
+  } else if ("send" in e.target.dataset) {
     const outcome = $("[data-outcome]", card).value;
-    await api(`/api/cases/${id}/review`, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ decision: e.target.dataset.act, outcome: e.target.dataset.act === "confirmed" ? outcome : null }) });
+    const decisions = Object.entries(d).map(([case_id, x]) => ({ case_id: Number(case_id), decision: x.decision,
+      reason: x.decision === "dismissed" ? x.reason : null, comment: x.decision === "dismissed" ? (x.comment || null) : null }));
+    e.target.disabled = true;
+    try {
+      await api(`/api/episodes/${encodeURIComponent(ep)}/review`, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decisions, outcome: decisions.some((x) => x.decision === "confirmed") ? outcome : null }) });
+    } catch (err) { $("[data-hint]", card).textContent = err.detail || err.message; e.target.disabled = false; return; }
+    delete drafts[ep];
     loaded.sponsor = false; loaded.overview = false;
-    loadQueue();
+    const rel = decisions.filter((x) => x.decision === "confirmed").length;
+    queueCases = await api(`/api/clinics/${encodeURIComponent($("#clinic-select").value)}/queue`);
+    const eps = episodes(queueCases);
+    renderHeader(eps);
+    const done = eps.find((x) => x.ep === ep);
+    const prods = uniq(done.cases.filter((c) => c.status === "confirmed").map((c) => c.product));
+    card.outerHTML = episodeCard(done, rel
+      ? `Approved. One report (${prods.join(" + ")}) is queued for the FDA and ${prods.length > 1 ? "each maker" : "the maker"}.` +
+        (rel < decisions.length ? " Your reasons for the rest were sent to the detector." : "")
+      : "Saved as not related. Nothing is sent; your reasons were sent to the detector.");
+    refreshCard($(`#queue .ep[data-ep="${CSS.escape(ep)}"]`));
+    loadFeedback();
   } else if ("report" in e.target.dataset) {
-    const r = await api(`/api/cases/${id}/report`);
-    const dl = (o) => Object.entries(o).map(([k, v]) => `<dt>${esc(k.replaceAll("_", " "))}</dt><dd>${esc(v)}</dd>`).join("");
-    $("#report-body").innerHTML = `<h3>${esc(r.title)}</h3><div class="draft-banner">${esc(r.status)}</div>
-      <dl class="report"><dt><b>Product</b></dt><dd></dd>${dl(r.product)}<dt><b>Animal</b></dt><dd></dd>${dl(r.animal)}
-      <dt><b>Event</b></dt><dd></dd>${dl(r.event)}<dt>source sentence (from the note)</dt><dd>${esc(r.narrative_source)}</dd>
-      <dt>submit to</dt><dd>${esc(r.submit_to.join(" · "))}</dd></dl>`;
-    $("#report-dialog").showModal();
+    const cases = queueCases.filter((c) => c.episode === ep || `case-${c.case_id}` === ep);
+    const rel = cases.filter((c) => d[c.case_id]?.decision === "confirmed");
+    const use = rel.length ? rel : cases;
+    const reps = await Promise.all(use.map((c) => api(`/api/cases/${c.case_id}/report`)));
+    showDraft(reps, use, $("[data-outcome]", card).value, rel.length > 0);
   }
 });
+$("#queue").addEventListener("change", (e) => {
+  const tr = e.target.closest("tr[data-case]"); if (!tr) return;
+  const card = e.target.closest(".ep"), x = drafts[card.dataset.ep][tr.dataset.case];
+  if (e.target.matches("[data-reason]")) x.reason = e.target.value;
+  refreshCard(card);
+});
+$("#queue").addEventListener("input", (e) => {
+  if (!e.target.matches("[data-comment]")) return;
+  const tr = e.target.closest("tr[data-case]"), card = e.target.closest(".ep");
+  drafts[card.dataset.ep][tr.dataset.case].comment = e.target.value;
+});
+function showDraft(reps, cases, outcome, decided) {
+  const r0 = reps[0];
+  const products = new Map(), events = new Map();
+  reps.forEach((r, i) => {
+    products.set(`${r.product.name}|${r.product.lot}`, r.product);
+    const ev = events.get(r.event.preferred_term);
+    if (!ev || r.event.days_since_dose < ev.days_since_dose) events.set(r.event.preferred_term, { ...r.event, outcome });
+  });
+  const dl = (o) => Object.entries(o).filter(([, v]) => v != null).map(([k, v]) => `<dt>${esc(k.replaceAll("_", " "))}</dt><dd>${esc(v)}</dd>`).join("");
+  $("#report-body").innerHTML = `<h3>${esc(r0.title)}</h3>
+    <div class="draft-banner">${decided ? "One report for everything you marked related. Sent to the FDA and each drug maker when you approve."
+      : "Nothing marked yet: showing every medicine and reaction found."}</div>
+    <dl class="report"><dt><b>Animal</b></dt><dd></dd>${dl(r0.animal)}</dl>
+    <h4>Medicines (${products.size})</h4>
+    <table class="mini"><thead><tr><th>Name</th><th>Lot</th><th>Route</th></tr></thead><tbody>
+      ${[...products.values()].map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(p.lot)}</td><td>${esc(p.route || "")}</td></tr>`).join("")}</tbody></table>
+    <h4>Reactions (${events.size})</h4>
+    <table class="mini"><thead><tr><th>Reaction</th><th>Body system</th><th>Days after dose</th><th>Outcome</th></tr></thead><tbody>
+      ${[...events.values()].map((e) => `<tr><td>${esc(e.preferred_term)}</td><td>${esc(e.system_organ_class || "")}</td><td>${esc(e.days_since_dose)}</td><td>${esc(e.outcome)}</td></tr>`).join("")}</tbody></table>
+    <h4>Linked by the vet</h4>
+    <ul class="links">${cases.map((c) => `<li>${esc(c.product)} → ${esc(c.preferred)}</li>`).join("")}</ul>
+    <dl class="report"><dt>From the record</dt><dd>${uniq(reps.map((r) => r.narrative_source)).map(esc).join("<br>")}</dd>
+      <dt>Sent to</dt><dd>FDA Center for Veterinary Medicine · ${esc(uniq(cases.map((c) => c.product)).map((p) => `${p} maker`).join(" · "))}</dd></dl>`;
+  $("#report-dialog").showModal();
+}
+async function loadFeedback() {
+  const f = await api("/api/feedback");
+  const max = Math.max(1, ...f.reasons.map((r) => r.n));
+  $("#feedback").innerHTML = `<div class="fb-grid">
+    <div><p class="fb-kpi"><b>${fmt(f.not_related)}</b> marked not related, of ${fmt(f.reviewed)} reviewed</p>
+      ${f.reasons.map((r) => `<div class="fb-bar"><span>${esc(r.label)}</span>
+        <span class="track"><span style="width:${(100 * r.n) / max}%"></span></span><span class="num">${fmt(r.n)}</span></div>`).join("")}</div>
+    <div><h4>Flagged for a fix</h4>${f.flagged.length ? `<ul class="fb-list">${f.flagged.map((x) =>
+        `<li><b>${esc(x.event)}</b> in ${esc(PLURAL_SRC[x.source] || "records")}: ${x.not_related} of ${x.reviewed} rejected</li>`).join("")}</ul>`
+        : `<p class="meta">Nothing yet.</p>`}
+      <h4>Recent comments</h4>${f.comments.length ? `<ul class="fb-list">${f.comments.map((c) =>
+        `<li>“${esc(c.comment)}”<div class="meta">${esc(c.event)} · ${esc(c.product)} · ${esc(c.reason)}</div></li>`).join("")}</ul>`
+        : `<p class="meta">None yet.</p>`}</div></div>`;
+}
 
 /* ---------- sponsor ---------- */
 let SIG = null, currentProduct = null;
@@ -276,7 +454,8 @@ async function selectProduct(name) {
   currentProduct = name;
   document.querySelectorAll("#product-chips button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.p === name)));
   const p = SIG.products.find((x) => x.product === name);
-  $("#product-summary").textContent = `${p.drug_class} · ${p.route} · ${p.indication} · ${fmt(p.exposed_visits)} visits after a dose vs ${fmt(SIG.comparator_visits)} comparable undosed rechecks`;
+  $("#product-summary").textContent = `${p.drug_class} · ${p.route} · ${p.indication} · ${fmt(p.exposed_visits)} visits after ${name} alone vs ${fmt(SIG.comparator_visits)} comparable undosed rechecks` +
+    (p.with_other_medicines ? ` · ${fmt(p.with_other_medicines)} more given with another medicine, left out so one drug isn’t blamed for another` : "");
   const max = Math.max(...p.events.map((e) => Math.max(e.rate_per_1000, e.background_per_1000)), 1);
   $("#signals").innerHTML = `<thead><tr><th>Event</th><th class="num">Cases / dosed</th><th class="num">Rate /1,000</th>
     <th class="num">Background /1,000</th><th class="bars">Comparison</th><th class="num">Rate ratio (95% CI)</th>

@@ -5,7 +5,10 @@ include every administration (billing/Rx lines), we can compute event RATES
 among exposed animals and compare them with a background rate in comparable
 unexposed visits:
 
-* exposed visit   = a visit 1..30 days after a dose of product P
+* exposed visit   = a visit 1..30 days after a dose of product P, and of no
+                     other monitored product (an animal on two medicines would
+                     otherwise lend one drug's side effects to the other; those
+                     visits are counted separately as "with other medicines")
 * comparator visit = a recheck visit 1..30 days after a previous visit with
                      no dose of any monitored product in that window
 
@@ -46,7 +49,7 @@ def _structured_units(db):
             "SELECT DISTINCT patient_token, record_date FROM observations WHERE kind=?", (kind,))}
         if not units:
             continue
-        by_product: dict[str, set] = defaultdict(set)
+        prods: dict[tuple, set] = defaultdict(set)
         dosed: set = set()
         for r in db.execute("""
             SELECT DISTINCT o.patient_token, o.record_date, e.product,
@@ -57,13 +60,14 @@ def _structured_units(db):
             u = (r["patient_token"], r["record_date"])
             dosed.add(u)
             if r["d"] >= 1:
-                by_product[r["product"]].add(u)
+                prods[u].add(r["product"])
+        by_product, co = _split_single(prods)
         with_term: dict[str, set] = defaultdict(set)
         for r in db.execute("""
             SELECT DISTINCT f.patient_token, f.record_date, f.preferred FROM findings f
             JOIN observations o ON o.record_token = f.record_token WHERE o.kind = ?""", (kind,)):
             with_term[r["preferred"]].add((r["patient_token"], r["record_date"]))
-        out[kind] = {"by_product": by_product, "comparator": units - dosed, "with": with_term}
+        out[kind] = {"by_product": by_product, "co": co, "comparator": units - dosed, "with": with_term}
     return out
 
 
@@ -81,10 +85,22 @@ def _qualifying_visits(db):
           AND NOT EXISTS (SELECT 1 FROM exposures e WHERE e.patient_token = v.patient_token
                       AND julianday(v.visit_date) - julianday(e.admin_date) BETWEEN 0 AND ?)
     """, (W, W)).fetchall()
-    by_product: dict[str, set[str]] = defaultdict(set)
+    prods: dict[str, set[str]] = defaultdict(set)
     for r in exposed:
-        by_product[r["product"]].add(r["visit_token"])
-    return by_product, {r["visit_token"] for r in comparator}
+        prods[r["visit_token"]].add(r["product"])
+    by_product, co = _split_single(prods)
+    return by_product, co, {r["visit_token"] for r in comparator}
+
+
+def _split_single(prods: dict) -> tuple[dict, dict]:
+    """unit -> products given  =>  (product -> units on that product alone,
+    product -> units where it was given with another monitored product)."""
+    alone: dict[str, set] = defaultdict(set)
+    co: dict[str, set] = defaultdict(set)
+    for u, ps in prods.items():
+        for p in ps:
+            (alone if len(ps) == 1 else co)[p].add(u)
+    return alone, co
 
 
 def _rate_ratio(a: int, n1: int, c: int, n0: int) -> tuple[float, float, float]:
@@ -96,7 +112,7 @@ def _rate_ratio(a: int, n1: int, c: int, n0: int) -> tuple[float, float, float]:
 
 
 def signals(db, product: str | None = None) -> dict:
-    by_product, comparator = _qualifying_visits(db)
+    by_product, co_visits, comparator = _qualifying_visits(db)
     mentions: dict[str, set[str]] = defaultdict(set)
     for r in db.execute("SELECT visit_token, preferred FROM mentions"):
         mentions[r["preferred"]].add(r["visit_token"])
@@ -159,7 +175,8 @@ def signals(db, product: str | None = None) -> dict:
             })
         rows.sort(key=lambda r: (not r["signal"], -r["rr"]))
         out.append({"product": p.name, "drug_class": p.drug_class, "route": p.route,
-                    "indication": p.indication, "exposed_visits": n1, "events": rows,
+                    "indication": p.indication, "exposed_visits": n1,
+                    "with_other_medicines": len(co_visits.get(p.name, ())), "events": rows,
                     "n_signals": sum(r["signal"] for r in rows)})
     return {"comparator_visits": n0, "window_days": config.EXPOSURE_WINDOW_DAYS,
             "products": out}

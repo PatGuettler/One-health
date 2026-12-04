@@ -136,9 +136,20 @@ Owners care more about their pets than practices care about new software. So we 
 - `--send` runs the daily email batch, and `--joined KEY` tells a practice's owners that it joined.
 - A practice with 10 asking clients is a warm lead and already has 10 add-on subscribers waiting.
 
-**Go-live checklist:**
-- Set `contactEmail` in `site/config.js` to show the "Get set up" button on the vet page.
-- The "Let us email them" option appears only when the pages are served by our server (`/site/...`). The static site offers email and call.
+**Email, on a free stack:**
+- **Static site (GitHub Pages): FormSubmit.** It's free, with no account and no keys; `site/config.js` sets `formEndpoint`. "Let us email them" requests from `/ask/` and setup requests from `/vets/` arrive in the contact inbox as tables, with reply-to set to the sender. You then email the practice; the owner's message is included, ready to forward.
+  - The first submission sends FormSubmit's activation email to that inbox: click it once.
+  - Afterwards, FormSubmit offers a random alias you can put in `formEndpoint` instead, so the address isn't in the page source.
+  - Requests pass through FormSubmit, a third party. Fine for a pilot; move to our server before volume grows.
+- **Our server: Gmail SMTP.** Also free, up to about 500 emails a day. It sends owner confirmations, practice emails with counts and "your vet joined" notes, all automatically:
+  ```
+  ONEHEALTH_SMTP_HOST=smtp.gmail.com  ONEHEALTH_SMTP_PORT=587
+  ONEHEALTH_SMTP_USER=<the Gmail address>  ONEHEALTH_SMTP_FROM=<the Gmail address>
+  ONEHEALTH_SMTP_PASSWORD=<a Google app password: Google Account → Security → 2-Step Verification → App passwords>
+  ONEHEALTH_PUBLIC_URL=<site URL>  ONEHEALTH_API_URL=<server URL>  ONEHEALTH_POSTAL_ADDRESS=<mailing address, required by CAN-SPAM>
+  ```
+  Run `python -m onehealth demand --send` once a day, using cron or a scheduled job.
+- Later, when volume or deliverability matters, move to a sending domain with a transactional email service. Many have free tiers.
 
 ## 5c. The federal route, in parallel
 

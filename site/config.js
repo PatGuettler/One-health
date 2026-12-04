@@ -1,5 +1,10 @@
-// Site settings. Set contactEmail to the address vet practices should write to;
-// the "Get set up" button on /vets/ opens a ready-made email to it. Empty hides the button.
+// Site settings.
+//   contactEmail  where vet practices write to get set up ("Get set up" on /vets/).
+//   formEndpoint  free form-to-email service (FormSubmit, no account or keys) that
+//                 delivers "Let us email them" requests from /ask/ and setup
+//                 requests from /vets/ to contactEmail. The first submission sends
+//                 an activation email to that inbox; click it once. Empty turns these off.
 window.OH = {
-  contactEmail: "",
+  contactEmail: "PatGuettler@gmail.com",
+  formEndpoint: "https://formsubmit.co/ajax/PatGuettler@gmail.com",
 };

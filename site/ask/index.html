@@ -124,7 +124,7 @@
   <div id="out" hidden aria-live="polite">
     <section class="card us" id="us" hidden>
       <h2><svg viewBox="0 0 24 24"><path d="m22 2-11 11M22 2l-7 20-4-9-9-4z"/></svg>Let us email them for you</h2>
-      <p class="meta">We confirm your email first, then send it from us. If other clients of the same practice ask too, we tell the practice how many of you asked. We write to a practice at most once every two weeks.</p>
+      <p class="meta" id="usmeta">We confirm your email first, then send it from us. If other clients of the same practice ask too, we tell the practice how many of you asked. We write to a practice at most once every two weeks.</p>
       <label class="check"><input type="checkbox" id="mayname"> You can tell my vet it's me (your name and your pet's name). Otherwise they only see a count.</label>
       <div class="row"><button class="btn" id="send" type="button">Send it for me</button></div>
       <div id="usmsg"></div>
@@ -150,12 +150,14 @@
   </div>
 </div>
 
+<script src="../config.js"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
   const f = $("f"), params = new URLSearchParams(location.search);
   const vetsUrl = new URL("../vets/", location.href).href;
   let api = null;
+  const form = (window.OH && window.OH.formEndpoint) || "";   // free form-to-email service on the static site
 
   for (const k of ["product", "species", "pet_name"]) if (params.get(k)) f.elements[k].value = params.get(k);
   try { const s = JSON.parse(localStorage.getItem("onehealth-ask") || "{}");
@@ -195,7 +197,8 @@ ${d.owner_name || ""}`.trimEnd() + "\n";
     $("tel").href = "tel:" + d.practice_phone.replace(/[^\d+]/g, "");
     $("tel").setAttribute("aria-disabled", d.practice_phone ? "false" : "true");
     $("tel").textContent = d.practice_phone ? `Call ${d.practice_phone}` : "Add the phone number above to call";
-    $("us").hidden = !api;
+    $("us").hidden = !(api || form);
+    if (!api && form) $("usmeta").textContent = "We email the practice for you and let you know when they join. If other clients of the same practice ask too, we tell the practice how many of you asked.";
     $("usmsg").innerHTML = "";
     $("out").hidden = false;
     $("out").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -216,6 +219,20 @@ ${d.owner_name || ""}`.trimEnd() + "\n";
     }
     $("send").setAttribute("aria-disabled", "true");
     try {
+      if (!api) {
+        const r = await fetch(form, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({
+            _subject: `Vet request: ${d.practice_name}${d.practice_city ? ` (${d.practice_city})` : ""}`,
+            _template: "table", _replyto: d.owner_email, _honey: "",
+            practice: d.practice_name, practice_city: d.practice_city, practice_email: d.practice_email,
+            practice_phone: d.practice_phone, owner_name: d.owner_name, owner_email: d.owner_email,
+            pet: [d.pet_name, d.species].filter(Boolean).join(", "), product: d.product,
+            may_name_owner_to_vet: $("mayname").checked ? "yes" : "no", message_for_vet: $("body").value }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || String(j.success) !== "true") throw new Error("That didn't go through. Please email or call the practice yourself for now.");
+        out.innerHTML = `<div class="done"><b>Got it.</b> We'll email ${d.practice_name.replace(/</g, "&lt;")} for you and write to ${d.owner_email.replace(/</g, "&lt;")} when they join.</div>`;
+        return;
+      }
       const r = await fetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
         owner_email: d.owner_email, owner_name: d.owner_name, pet_name: d.pet_name, species: d.species,
         practice_name: d.practice_name, practice_city: d.practice_city, practice_email: d.practice_email,

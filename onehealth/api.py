@@ -17,11 +17,11 @@ from pathlib import Path
 from datetime import date
 
 from fastapi import FastAPI, Header, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import analytics, config, evaluate, linked, notify, owner, review, store, synth
+from . import analytics, config, demand, evaluate, linked, notify, owner, review, store, synth
 from .deid import find_spans
 from .vault import Vault
 
@@ -29,6 +29,9 @@ STATIC = Path(__file__).parent / "static"
 
 app = FastAPI(title="One Health Signals (demo)", version="0.1.0")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
+SITE = Path(__file__).parent.parent / "site"
+if SITE.exists():   # the public pages, so they can reach the API on the same origin
+    app.mount("/site", StaticFiles(directory=SITE, html=True), name="site")
 
 
 @lru_cache(maxsize=1)
@@ -338,3 +341,71 @@ def app_vocab():
             "soc": {e.preferred: e.soc for e in EVENTS},
             "negation": list(NEGATION_CUES), "hypothetical": list(HYPOTHETICAL_CUES)}
 
+
+
+# ---- owners asking their vet to join (onehealth/demand.py) ----
+
+@lru_cache(maxsize=1)
+def _demand():
+    return demand.connect()
+
+
+class VetRequestIn(BaseModel):
+    owner_email: str
+    practice_name: str
+    practice_city: str = ""
+    practice_email: str = ""
+    practice_phone: str = ""
+    owner_name: str = ""
+    pet_name: str = ""
+    species: str = ""
+    may_name: bool = False
+    send_for_me: bool = True
+
+
+@app.get("/api/vet-requests/ping")
+def vet_requests_ping():
+    return {"ok": True}
+
+
+@app.post("/api/vet-requests")
+def vet_request(body: VetRequestIn):
+    return _guard(demand.ask, _demand(), notify.from_env(), **body.model_dump())
+
+
+def _page(title: str, text: str) -> HTMLResponse:
+    return HTMLResponse(f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title}</title><style>body{{font:17px/1.5 system-ui,sans-serif;max-width:560px;margin:64px auto;padding:0 16px;
+color:#17191c;background:#fff}}@media(prefers-color-scheme:dark){{body{{color:#eef0f2;background:#121416}}a{{color:#6aabf1}}}}</style>
+<h1>{title}</h1><p>{text}</p><p><a href="{demand.public_url()}products/">Check a pet product</a></p>""")
+
+
+@app.get("/api/vet-requests/confirm/{token}")
+def vet_request_confirm(token: str):
+    try:
+        r = demand.confirm(_demand(), notify.from_env(), token)
+    except KeyError as e:
+        return _page("Link already used", str(e).strip("'").capitalize() + ".")
+    who = "You're the first client" if r["count"] == 1 else f"{r['count']} clients have now asked"
+    sent = (" We've emailed the practice for you." if r["emailed"] else
+            " We'll include you in our next note to the practice." if r["has_email"] else
+            " We don't have the practice's email yet, so please send or call with the message we gave you.")
+    return _page("Thanks, you're counted", f"{who} to ask {r['practice']} to connect.{sent} "
+                 "We'll email you when they join.")
+
+
+@app.get("/api/vet-requests/opt-out")
+def vet_request_opt_out(c: str, t: str):
+    try:
+        demand.opt_out(_demand(), c, t)
+    except PermissionError:
+        raise HTTPException(403, "invalid link")
+    return _page("Unsubscribed", "Your practice won't get any more of these emails from us.")
+
+
+@app.get("/api/vet-requests/top")
+def vet_requests_top():
+    """Operator: practices ranked by how many of their clients asked."""
+    if not notify.dev_mode():
+        raise HTTPException(404, "not found")
+    return demand.top(_demand())

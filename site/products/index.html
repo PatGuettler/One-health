@@ -10,21 +10,21 @@
   :root {
     color-scheme: light;
     --bg: #ffffff; --soft: #f5f6f8; --line: #e3e6ea;
-    --text: #17191c; --muted: #5b636e; --accent: #1b64be; --on-accent: #ffffff;
+    --text: #17191c; --muted: #5b636e; --accent: #1b64be; --on-accent: #ffffff; --a-soft: #e8f0fb;
     --series-a: #257de0; --series-b: #f47230; --critical: #c62f30; --critical-bg: #fdeeee; --note-bg: #fff6e0; --ok: #0a7d1c; --epa: #6a3fa6; --warn: #8a5a00;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       color-scheme: dark;
       --bg: #121416; --soft: #1b1e22; --line: #2c3036;
-      --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e;
+      --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e; --a-soft: #172538;
       --series-a: #338ced; --series-b: #e76624; --critical: #f07172; --critical-bg: #2d1a1b; --note-bg: #2b2513; --ok: #5cc46e; --epa: #b99af0; --warn: #e5b85a;
     }
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
     --bg: #121416; --soft: #1b1e22; --line: #2c3036;
-    --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e;
+    --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e; --a-soft: #172538;
     --series-a: #338ced; --series-b: #e76624; --critical: #f07172; --critical-bg: #2d1a1b; --note-bg: #2b2513; --ok: #5cc46e; --epa: #b99af0; --warn: #e5b85a;
   }
   * { box-sizing: border-box; }
@@ -104,13 +104,17 @@
   .howto div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: .92rem; }
   footer { color: var(--muted); font-size: .85rem; border-top: 1px solid var(--line); margin-top: 40px; padding: 18px 0 30px; }
   @media (max-width: 560px) { .rep { grid-template-columns: 90px 1fr auto; } .item { grid-template-columns: 1fr; } }
+  .askbox { margin-top: 24px; display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    background: var(--a-soft, #e8f0fb); border-radius: 14px; padding: 16px; }
+  .askbtn { display: inline-block; padding: 10px 16px; border-radius: 10px; background: var(--accent); color: var(--on-accent, #fff);
+    text-decoration: none; font-weight: 600; white-space: nowrap; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
     <a class="mark" href="../"><span>◎</span> One Health Signals</a>
-    <nav><a class="link" href="../how/">How it works</a> &nbsp;·&nbsp; <a class="link" href="../products/" aria-current="page">Product safety</a> &nbsp;·&nbsp; <a class="link" href="../owners/">Symptoms lookup</a> &nbsp;·&nbsp; <a class="link" href="../privacy/">Privacy</a> &nbsp;·&nbsp; <a class="link" href="../login/">Sign in</a></nav>
+    <nav><a class="link" href="../how/">How it works</a> &nbsp;·&nbsp; <a class="link" href="./" aria-current="page">Product safety</a> &nbsp;·&nbsp; <a class="link" href="../ask/">Ask your vet</a> &nbsp;·&nbsp; <a class="link" href="../vets/">For vets</a> &nbsp;·&nbsp; <a class="link" href="../privacy/">Privacy</a> &nbsp;·&nbsp; <a class="link" href="../login/">Sign in</a></nav>
   </header>
   <h1>Is this pet product safe?</h1>
   <p class="lede">Medicines, flea collars, spot-ons, shampoos. Official records only: who regulates it, its label warnings, government notices, and problems reported to the FDA.</p>

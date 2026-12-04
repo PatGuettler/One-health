@@ -29,9 +29,9 @@ class DevInbox:
         self.messages: deque[dict] = deque(maxlen=size)
         self.seq = 0
 
-    def __call__(self, contact: str, text: str) -> None:
+    def __call__(self, contact: str, text: str, subject: str | None = None) -> None:
         self.seq += 1
-        self.messages.append({"id": self.seq, "to": contact, "text": text})
+        self.messages.append({"id": self.seq, "to": contact, "text": text, "subject": subject})
 
     def since(self, after: int = 0) -> list[dict]:
         return [m for m in self.messages if m["id"] > after]
@@ -43,9 +43,9 @@ def smtp_sender() -> Callable[[str, str], None]:
     pw_env = os.environ.get("ONEHEALTH_SMTP_PASSWORD_ENV", "ONEHEALTH_SMTP_PASSWORD")
     sender = os.environ.get("ONEHEALTH_SMTP_FROM", "no-reply@onehealthsignals.example")
 
-    def send(contact: str, text: str) -> None:
+    def send(contact: str, text: str, subject: str | None = None) -> None:
         msg = EmailMessage()
-        msg["From"], msg["To"], msg["Subject"] = sender, contact, "Your One Health code"
+        msg["From"], msg["To"], msg["Subject"] = sender, contact, subject or "Your One Health code"
         msg.set_content(text)
         with smtplib.SMTP(host, port, timeout=30) as s:
             s.starttls()
@@ -59,7 +59,7 @@ def sms_sender(opener=urllib.request.urlopen) -> Callable[[str, str], None]:
     url = os.environ["ONEHEALTH_SMS_URL"]
     tok_env = os.environ.get("ONEHEALTH_SMS_TOKEN_ENV", "ONEHEALTH_SMS_TOKEN")
 
-    def send(contact: str, text: str) -> None:
+    def send(contact: str, text: str, subject: str | None = None) -> None:
         req = urllib.request.Request(url, data=json.dumps({"to": contact, "text": text}).encode(),
                                      method="POST", headers={"Content-Type": "application/json"})
         if os.environ.get(tok_env):
@@ -75,8 +75,11 @@ class Router:
     def __init__(self, email: Callable[[str, str], None], sms: Callable[[str, str], None]):
         self.email, self.sms = email, sms
 
-    def __call__(self, contact: str, text: str) -> None:
-        (self.email if "@" in contact else self.sms)(contact, text)
+    def __call__(self, contact: str, text: str, subject: str | None = None) -> None:
+        if "@" in contact:
+            self.email(contact, text, subject=subject)
+        else:
+            self.sms(contact, text)
 
 
 DEV_INBOX = DevInbox()

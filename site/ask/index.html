@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask Your Vet</title>
+<meta name="description" content="Ask your vet practice to connect to One Health Signals so you can follow your pet's medicines, reactions and safety alerts.">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #ffffff; --soft: #f5f6f8; --line: #e3e6ea; --card: #ffffff;
+    --text: #17191c; --muted: #5b636e; --accent: #1b64be; --on-accent: #ffffff; --a-soft: #e8f0fb;
+    --good: #1d8a4e; --g-soft: #e6f4ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #121416; --soft: #1b1e22; --line: #2c3036; --card: #1b1e22;
+      --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e; --a-soft: #172538;
+      --good: #4cc38a; --g-soft: #14281d;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #121416; --soft: #1b1e22; --line: #2c3036; --card: #1b1e22;
+    --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e; --a-soft: #172538;
+    --good: #4cc38a; --g-soft: #14281d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 16px 64px; }
+  header.top { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; gap: 12px; flex-wrap: wrap; }
+  .mark { font-weight: 700; letter-spacing: -.01em; color: var(--text); text-decoration: none; }
+  .mark span { color: var(--accent); }
+  a { color: var(--accent); }
+  .link { color: var(--muted); text-decoration: none; font-size: .95rem; }
+  .link:hover, .link[aria-current] { color: var(--text); }
+  h1 { font-size: clamp(1.8rem, 4.5vw, 2.6rem); line-height: 1.15; letter-spacing: -.02em; margin: 28px 0 12px; }
+  .lede { color: var(--muted); font-size: 1.1rem; max-width: 52ch; margin: 0 0 28px; }
+
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0 0 32px; }
+  .step { display: flex; gap: 12px; align-items: center; background: var(--soft); border-radius: 14px; padding: 14px; }
+  .step svg { flex: none; width: 40px; height: 40px; padding: 9px; border-radius: 50%; background: var(--a-soft);
+    fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .step b { display: block; font-size: .95rem; }
+  .step span { color: var(--muted); font-size: .85rem; }
+
+  form { display: grid; gap: 22px; }
+  fieldset { border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 0; display: grid; gap: 12px;
+    grid-template-columns: 1fr 1fr; }
+  legend { font-weight: 700; padding: 0 6px; }
+  label { display: grid; gap: 4px; font-size: .9rem; color: var(--muted); }
+  label.full { grid-column: 1 / -1; }
+  input, select, textarea { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 12px; width: 100%; min-width: 0; }
+  textarea { min-height: 230px; resize: vertical; font-size: .95rem; line-height: 1.5; }
+  input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .hint { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: .85rem; }
+  .btn { display: inline-flex; gap: 8px; align-items: center; justify-content: center; padding: 11px 18px; border-radius: 10px;
+    border: 0; cursor: pointer; text-decoration: none; font: inherit; font-weight: 600; background: var(--accent); color: var(--on-accent); }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+
+  #out { margin-top: 36px; display: grid; gap: 16px; }
+  #out[hidden] { display: none; }
+  .card { border: 1px solid var(--line); border-radius: 14px; padding: 18px; background: var(--card); }
+  .card h2 { font-size: 1.15rem; margin: 0 0 4px; display: flex; gap: 10px; align-items: center; }
+  .card h2 svg { width: 22px; height: 22px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .card p.meta { color: var(--muted); margin: 0 0 12px; font-size: .92rem; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .subj { font-weight: 600; margin-bottom: 8px; word-break: break-word; }
+  .script { background: var(--soft); border-radius: 10px; padding: 12px 14px; margin: 0; font-size: .98rem; }
+  .card.us { border-color: var(--good); }
+  .card.us h2 svg { stroke: var(--good); }
+  .check { display: flex; gap: 10px; align-items: flex-start; color: var(--text); font-size: .95rem; margin-top: 8px; }
+  .check input { width: auto; margin-top: 4px; }
+  .done { background: var(--g-soft); border-radius: 10px; padding: 12px 14px; margin-top: 12px; }
+  .err { color: #c62f30; margin-top: 8px; }
+  @media (max-width: 640px) { .steps { grid-template-columns: 1fr; } fieldset { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="../">One Health <span>Signals</span></a>
+    <nav><a class="link" href="../how/">How it works</a> &nbsp;·&nbsp; <a class="link" href="../products/">Product safety</a> &nbsp;·&nbsp; <a class="link" href="./" aria-current="page">Ask your vet</a> &nbsp;·&nbsp; <a class="link" href="../vets/">For vets</a> &nbsp;·&nbsp; <a class="link" href="../privacy/">Privacy</a> &nbsp;·&nbsp; <a class="link" href="../login/">Sign in</a></nav>
+  </header>
+
+  <h1>Ask your vet to connect</h1>
+  <p class="lede">See your pet's medicines, any reactions, and FDA and EPA safety alerts, all from the records your vet already keeps. Your vet practice connects once, and it's free for them. We'll write the message for you.</p>
+
+  <div class="steps" aria-hidden="true">
+    <div class="step"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12M10 21v-5h4v5"/></svg><div><b>Name your vet</b><span>Practice and town</span></div></div>
+    <div class="step"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg><div><b>Send, call, or let us</b><span>Message ready to go</span></div></div>
+    <div class="step"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"/></svg><div><b>Hear when they join</b><span>Then sign in</span></div></div>
+  </div>
+
+  <form id="f" novalidate>
+    <fieldset>
+      <legend>Your vet</legend>
+      <label class="full">Practice name <input name="practice_name" required autocomplete="organization" placeholder="e.g. Maple Street Animal Hospital"></label>
+      <label>Town or city <input name="practice_city" autocomplete="address-level2"></label>
+      <label>Practice phone <input name="practice_phone" type="tel" autocomplete="off"></label>
+      <label class="full">Practice email <input name="practice_email" type="email" autocomplete="off" placeholder="Often on their website or your appointment reminders"></label>
+    </fieldset>
+    <fieldset>
+      <legend>Your pet</legend>
+      <label>Name <input name="pet_name" autocomplete="off"></label>
+      <label>Animal
+        <select name="species"><option value="">Choose</option><option>dog</option><option>cat</option><option>horse</option><option>rabbit</option><option>bird</option><option value="pet">other</option></select></label>
+      <label class="full">Product you'd like alerts for (optional) <input name="product" placeholder="e.g. a flea collar or medicine"></label>
+    </fieldset>
+    <fieldset>
+      <legend>You</legend>
+      <label>Your name <input name="owner_name" autocomplete="name"></label>
+      <label>Your email <input name="owner_email" type="email" autocomplete="email"></label>
+      <p class="hint">Your email is only used to confirm it's you and to tell you when your vet joins.</p>
+    </fieldset>
+    <div><button class="btn" type="submit"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Write my message</button></div>
+  </form>
+
+  <div id="out" hidden aria-live="polite">
+    <section class="card us" id="us" hidden>
+      <h2><svg viewBox="0 0 24 24"><path d="m22 2-11 11M22 2l-7 20-4-9-9-4z"/></svg>Let us email them for you</h2>
+      <p class="meta">We confirm your email first, then send it from us. If other clients of the same practice ask too, we tell the practice how many of you asked. We write to a practice at most once every two weeks.</p>
+      <label class="check"><input type="checkbox" id="mayname"> You can tell my vet it's me (your name and your pet's name). Otherwise they only see a count.</label>
+      <div class="row"><button class="btn" id="send" type="button">Send it for me</button></div>
+      <div id="usmsg"></div>
+    </section>
+
+    <section class="card">
+      <h2><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg>Email it yourself</h2>
+      <p class="meta">You can change anything before you send it.</p>
+      <div class="subj" id="subj"></div>
+      <textarea id="body" aria-label="Message"></textarea>
+      <div class="row">
+        <a class="btn" id="mail" href="#"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg>Open in my email</a>
+        <button class="btn ghost" id="copy" type="button"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>Copy</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Or call</h2>
+      <p class="meta">Short enough for the front desk.</p>
+      <p class="script" id="script"></p>
+      <div class="row"><a class="btn ghost" id="tel" href="#">Call the practice</a></div>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const f = $("f"), params = new URLSearchParams(location.search);
+  const vetsUrl = new URL("../vets/", location.href).href;
+  let api = null;
+
+  for (const k of ["product", "species", "pet_name"]) if (params.get(k)) f.elements[k].value = params.get(k);
+  try { const s = JSON.parse(localStorage.getItem("onehealth-ask") || "{}");
+    for (const [k, v] of Object.entries(s)) if (f.elements[k] && !f.elements[k].value) f.elements[k].value = v; } catch {}
+
+  // "Send it for me" needs our server (which serves these pages under /site/);
+  // static hosting only offers email and call.
+  if (location.pathname.startsWith("/site/")) fetch(new URL("/api/vet-requests/ping", location.href)).then((r) => r.ok && r.json())
+    .then((j) => { if (j && j.ok) api = new URL("/api/vet-requests", location.href).href; }).catch(() => {});
+
+  const v = () => Object.fromEntries([...new FormData(f)].map(([k, x]) => [k, String(x).trim()]));
+
+  f.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const d = v();
+    if (!d.practice_name) { f.elements.practice_name.focus(); f.elements.practice_name.setCustomValidity("Name your vet practice"); f.reportValidity(); return; }
+    try { const { owner_email, ...keep } = d; localStorage.setItem("onehealth-ask", JSON.stringify(keep)); } catch {}
+    const pet = d.pet_name || "my " + (d.species || "pet");
+    const petPoss = d.pet_name ? `${d.pet_name}'s` : `my ${d.species || "pet"}'s`;
+    const me = d.owner_name || "one of your clients";
+    const subj = `Could ${d.practice_name} connect to One Health Signals?`;
+    const body = `Hi ${d.practice_name} team,
+
+I'm ${d.owner_name ? d.owner_name + ", " : ""}${d.pet_name ? d.pet_name + "'s owner" : "a client"}. I'd like to follow ${petPoss} medicines, any reactions, and FDA and EPA safety alerts${d.product ? `, especially for ${d.product}` : ""}, through your practice on One Health Signals.
+
+For the practice it's free to set up, and nothing changes for vets or the front desk: they connect to the software you already use, working with whoever handles your IT. You set the price of the owner add-on and keep 70% of it. Reactions your vets confirm get reported to the FDA for you.
+
+Details and setup: ${vetsUrl}
+
+Thank you,
+${d.owner_name || ""}`.trimEnd() + "\n";
+    $("subj").textContent = "Subject: " + subj;
+    $("body").value = body;
+    const syncMail = () => { $("mail").href = `mailto:${encodeURIComponent(d.practice_email)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent($("body").value)}`; };
+    syncMail(); $("body").oninput = syncMail;
+    $("script").textContent = `“Hi, I'm ${me === "one of your clients" ? "a client" : me}${d.pet_name ? `, ${d.pet_name}'s owner` : ""}. Could the practice connect to One Health Signals, so I can see ${petPoss} medicines and safety alerts? It's free for the practice and nothing changes for staff. The details are at ${vetsUrl.replace(/^https?:\/\//, "")}.”`;
+    $("tel").href = "tel:" + d.practice_phone.replace(/[^\d+]/g, "");
+    $("tel").setAttribute("aria-disabled", d.practice_phone ? "false" : "true");
+    $("tel").textContent = d.practice_phone ? `Call ${d.practice_phone}` : "Add the phone number above to call";
+    $("us").hidden = !api;
+    $("usmsg").innerHTML = "";
+    $("out").hidden = false;
+    $("out").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
+  f.elements.practice_name.addEventListener("input", (e) => e.target.setCustomValidity(""));
+
+  $("copy").onclick = async () => {
+    const text = $("subj").textContent + "\n\n" + $("body").value;
+    try { await navigator.clipboard.writeText(text); $("copy").lastChild.textContent = "Copied"; }
+    catch { $("body").select(); }
+  };
+
+  $("send").onclick = async () => {
+    const d = v(), out = $("usmsg");
+    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(d.owner_email)) {
+      out.innerHTML = '<p class="err">Add your email in “You” above, so we can confirm it’s you.</p>';
+      f.elements.owner_email.focus(); return;
+    }
+    $("send").setAttribute("aria-disabled", "true");
+    try {
+      const r = await fetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        owner_email: d.owner_email, owner_name: d.owner_name, pet_name: d.pet_name, species: d.species,
+        practice_name: d.practice_name, practice_city: d.practice_city, practice_email: d.practice_email,
+        practice_phone: d.practice_phone, may_name: $("mayname").checked, send_for_me: true }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.detail || "Something went wrong");
+      const others = j.count ? ` ${j.count} other client${j.count === 1 ? "" : "s"} of this practice already asked.` : "";
+      out.innerHTML = j.status === "already_counted"
+        ? `<div class="done">You've already asked this practice. You're counted.${others}</div>`
+        : `<div class="done"><b>Check your email.</b> Click the link we sent to ${d.owner_email.replace(/</g, "&lt;")}, and we'll take it from there.${others}${d.practice_email ? "" : " We don't have the practice's email, so sending or calling yourself helps too."}</div>`;
+    } catch (err) {
+      out.innerHTML = `<p class="err">${String(err.message).replace(/</g, "&lt;")}</p>`;
+      $("send").setAttribute("aria-disabled", "false");
+    }
+  };
+})();
+</script>
+</body>
+</html>

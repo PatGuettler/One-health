@@ -118,6 +118,8 @@
       <div class="howto"><div><b>Call your vet</b><br>Bring the product, lot number and dates.</div>
         ${d.kind === "epa" ? `<div><b>Tell the maker and EPA</b><br>Call the number on the label, or the National Pesticide Information Center: <a href="https://npic.orst.edu/">1-800-858-7378</a>.</div>`
           : `<div><b>Tell the maker and FDA</b><br><a href="https://www.fda.gov/animal-veterinary/report-problem/how-report-animal-drug-and-device-side-effects-and-product-problems">How to report to FDA</a>.</div>`}</div>
+      <div class="askbox"><div><b>Get alerts about this for your own pet</b><br><span class="meta">Your vet connects once, free, and you see your pet's medicines and any new notices.</span></div>
+        <a class="askbtn" href="../ask/?product=${encodeURIComponent(d.name)}${d.species?.length === 1 ? `&species=${encodeURIComponent(d.species[0])}` : ""}">Ask your vet →</a></div>
     </div>`;
     window.scrollTo({ top: $("#out").offsetTop - 12, behavior: "smooth" });
   }

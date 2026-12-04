@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>For Vet Practices</title>
+<meta name="description" content="Your clients are asking. Connecting your practice to One Health Signals is free, changes nothing for staff, and earns you money.">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #ffffff; --soft: #f5f6f8; --line: #e3e6ea; --card: #ffffff;
+    --text: #17191c; --muted: #5b636e; --accent: #1b64be; --on-accent: #ffffff; --a-soft: #e8f0fb;
+    --good: #1d8a4e; --g-soft: #e6f4ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #121416; --soft: #1b1e22; --line: #2c3036; --card: #1b1e22;
+      --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e; --a-soft: #172538;
+      --good: #4cc38a; --g-soft: #14281d;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #121416; --soft: #1b1e22; --line: #2c3036; --card: #1b1e22;
+    --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e; --a-soft: #172538;
+    --good: #4cc38a; --g-soft: #14281d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 16px; }
+  header.top { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; gap: 12px; flex-wrap: wrap; }
+  .mark { font-weight: 700; letter-spacing: -.01em; color: var(--text); text-decoration: none; }
+  .mark span { color: var(--accent); }
+  a { color: var(--accent); }
+  .link { color: var(--muted); text-decoration: none; font-size: .95rem; }
+  .link:hover, .link[aria-current] { color: var(--text); }
+  h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; letter-spacing: -.02em; margin: 36px 0 14px; max-width: 16ch; }
+  .lede { color: var(--muted); font-size: 1.15rem; max-width: 50ch; margin: 0 0 24px; }
+  h2 { font-size: 1.5rem; letter-spacing: -.01em; margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 22px; max-width: 56ch; }
+  section { padding: 44px 0; border-top: 1px solid var(--line); }
+  .btn { display: inline-flex; gap: 8px; align-items: center; padding: 12px 20px; border-radius: 10px; text-decoration: none;
+    font-weight: 600; background: var(--accent); color: var(--on-accent); border: 0; font-size: 1rem; }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .cta { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 44px; }
+  [hidden] { display: none !important; }
+  a:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .tile { background: var(--soft); border-radius: 14px; padding: 18px; }
+  .tile b { display: block; font-size: 1.7rem; letter-spacing: -.02em; line-height: 1.1; color: var(--accent); }
+  .tile span { color: var(--muted); font-size: .92rem; }
+
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; counter-reset: s; }
+  .flow li { list-style: none; border: 1px solid var(--line); border-radius: 14px; padding: 16px; position: relative; }
+  .flow li::before { counter-increment: s; content: counter(s); position: absolute; top: 14px; right: 16px; color: var(--muted); font-weight: 700; }
+  .flow svg { width: 34px; height: 34px; padding: 7px; border-radius: 50%; background: var(--a-soft); fill: none; stroke: var(--accent);
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .flow b { display: block; margin: 10px 0 2px; }
+  .flow span { color: var(--muted); font-size: .9rem; }
+  .flow, .tiles { padding: 0; margin: 0; }
+
+  .calc { display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; align-items: start; }
+  .calc label { display: grid; gap: 6px; margin-bottom: 18px; font-size: .95rem; }
+  .calc label span.v { font-weight: 700; }
+  .calc .lab { display: flex; justify-content: space-between; gap: 12px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .money { background: var(--g-soft); border-radius: 16px; padding: 20px; }
+  .money .big { font-size: 2.4rem; font-weight: 800; color: var(--good); letter-spacing: -.02em; line-height: 1.1; }
+  .money .row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: .95rem; }
+  .money .row:first-of-type { border-top: 0; }
+  .note { color: var(--muted); font-size: .85rem; margin-top: 10px; }
+
+  .need { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .need div { background: var(--soft); border-radius: 14px; padding: 16px; }
+  .need b { display: block; margin-bottom: 4px; }
+  .need span { color: var(--muted); font-size: .92rem; }
+  footer { border-top: 1px solid var(--line); padding: 28px 0 48px; color: var(--muted); font-size: .9rem; }
+  @media (max-width: 760px) { .tiles, .flow { grid-template-columns: 1fr 1fr; } .calc, .need { grid-template-columns: 1fr; } }
+  @media (max-width: 420px) { .tiles, .flow { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="../">One Health <span>Signals</span></a>
+    <nav><a class="link" href="../how/">How it works</a> &nbsp;·&nbsp; <a class="link" href="../products/">Product safety</a> &nbsp;·&nbsp; <a class="link" href="../ask/">Ask your vet</a> &nbsp;·&nbsp; <a class="link" href="./" aria-current="page">For vets</a> &nbsp;·&nbsp; <a class="link" href="../privacy/">Privacy</a> &nbsp;·&nbsp; <a class="link" href="../login/">Sign in</a></nav>
+  </header>
+
+  <h1>Your clients are asking. Saying yes is free.</h1>
+  <p class="lede">Connect your practice once. Your clients follow their pets' medicines and safety alerts under your name, your vets' confirmed reactions reach the FDA without paperwork, and your practice earns from both.</p>
+  <div class="cta">
+    <a class="btn" id="setup" href="../login/"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Get set up</a>
+    <a class="btn ghost" href="../login/"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>See your dashboard</a>
+  </div>
+
+  <div class="tiles">
+    <div class="tile"><b>$0</b><span>to set up. No contract to start.</span></div>
+    <div class="tile"><b>0 min</b><span>of new work for vets and front desk</span></div>
+    <div class="tile"><b>70%</b><span>of what clients pay for the add-on</span></div>
+    <div class="tile"><b>Filed</b><span>FDA reports for reactions your vets confirm</span></div>
+  </div>
+
+  <section>
+    <h2>How setup works</h2>
+    <p class="sub">We do the technical work with whoever handles your IT, whether that's a company, a staff member, or you.</p>
+    <ol class="flow">
+      <li><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><b>A 20-minute call</b><span>Which practice software you use, and who runs IT</span></li>
+      <li><svg viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/></svg><b>We connect it</b><span>Read-only, overnight. Cloud or office server.</span></li>
+      <li><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></svg><b>Invite your team</b><span>Any device. Your own sign-in or Microsoft or Google.</span></li>
+      <li><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.6-.6-3-1.6M12 6v2M12 16v2"/></svg><b>Turn on the add-on</b><span>Set your price. We bill clients and pay you monthly.</span></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>What could your practice earn?</h2>
+    <p class="sub">Move the sliders to match your practice.</p>
+    <div class="calc">
+      <div>
+        <label><span class="lab">Active patients <span class="v" id="pv"></span></span><input type="range" id="p" min="500" max="20000" step="250" value="2500"></label>
+        <label><span class="lab">Clients who subscribe <span class="v" id="ev"></span></span><input type="range" id="e" min="1" max="20" step="1" value="5"></label>
+        <label><span class="lab">Your monthly price per pet <span class="v" id="cv"></span></span><input type="range" id="c" min="1.99" max="14.99" step="1" value="4.99"></label>
+        <label><span class="lab">Reactions your vets confirm each month <span class="v" id="rv"></span></span><input type="range" id="r" min="0" max="60" step="1" value="10"></label>
+      </div>
+      <div class="money" aria-live="polite">
+        <div class="note" style="margin:0 0 4px">To your practice each year</div>
+        <div class="big" id="total"></div>
+        <div style="margin-top:14px">
+          <div class="row"><span>Add-on, your 70%</span><b id="addon"></b></div>
+          <div class="row"><span>Data share, if you choose to share</span><b id="share"></b></div>
+          <div class="row"><span>Your cost</span><b>$0</b></div>
+        </div>
+        <p class="note">Estimate. Data share is $15 for each vet-confirmed report shared, without names, with the drug's maker.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What stays the same</h2>
+    <div class="need">
+      <div><b>Your software</b><span>Keep what you use. We read from it; we never write to it.</span></div>
+      <div><b>Your data</b><span>Your organization's own private space. You choose what's shared, and can export or delete it.</span></div>
+      <div><b>Your clients</b><span>They sign up through you, under your name. We never market other practices to them.</span></div>
+    </div>
+  </section>
+
+  <footer>
+    <a href="../privacy/">How data is protected</a> &nbsp;·&nbsp; <a href="../how/">See how it works</a>
+  </footer>
+</div>
+<script src="../config.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
+  const calc = () => {
+    const p = +$("p").value, e = +$("e").value, c = +$("c").value, r = +$("r").value;
+    const addon = p * e / 100 * c * 12 * 0.7, share = r * 15 * 12;
+    $("pv").textContent = p.toLocaleString("en-US"); $("ev").textContent = e + "%";
+    $("cv").textContent = "$" + c.toFixed(2); $("rv").textContent = r;
+    $("addon").textContent = money(addon); $("share").textContent = money(share); $("total").textContent = money(addon + share);
+  };
+  ["p", "e", "c", "r"].forEach((k) => $(k).addEventListener("input", calc)); calc();
+
+  const contact = (window.OH && window.OH.contactEmail) || "";
+  if (contact) {
+    $("setup").href = `mailto:${contact}?subject=${encodeURIComponent("Set up our practice on One Health Signals")}&body=${encodeURIComponent("Practice name:\nTown:\nPractice software:\nWho handles our IT:\nBest number to reach us:\n")}`;
+  } else {
+    $("setup").hidden = true;
+  }
+})();
+</script>
+</body>
+</html>

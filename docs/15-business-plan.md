@@ -110,6 +110,49 @@ Organizations collectively earn more than we keep from them. That's the pitch to
 5. **Practice-software partnerships:** become a listed integration in the large cloud systems, so setup is a click.
 6. **Corporate networks** once security reviews pass (SOC 2).
 
+## 5b. Owner-led demand: owners ask their vet (built)
+
+Owners care more about their pets than practices care about new software. So we market to owners, and owners bring in their vets.
+
+1. An owner finds us through the free product search (for example, "is this flea collar safe?").
+2. On any product, **"Ask your vet"** opens `site/ask/`. The owner names their practice, and we write the message for them, three ways:
+   - **Email it yourself:** an editable message that opens in their own email app.
+   - **Call:** a three-line script for the front desk.
+   - **Let us email them:**
+     - We confirm the owner's email first, so nobody can send requests in other people's names.
+     - Then we email the practice from us, saying how many of its clients asked.
+     - The practice sees an owner's name only if that owner ticks "you can tell my vet it's me".
+3. The practice lands on `site/vets/`: $0 to set up, no new work, 70% of the add-on, FDA reports filed for them, and an earnings calculator.
+4. When the practice joins, every owner who asked is emailed automatically. That's the add-on's first subscribers.
+
+**Rules that keep this from being spam** (`onehealth/demand.py`):
+- One request per owner per practice, and it counts only once confirmed.
+- The first request is emailed straight away. After that, at most one email every 14 days with the new total, and no more than 6 emails ever.
+- Every email has a one-click opt-out. A practice that joins or opts out gets no more emails.
+- CAN-SPAM needs a postal address in each email: set `ONEHEALTH_POSTAL_ADDRESS`.
+
+**Sales pipeline:**
+- `python -m onehealth demand` lists practices by number of requests, so sales calls the hottest ones first.
+- `--send` runs the daily email batch, and `--joined KEY` tells a practice's owners that it joined.
+- A practice with 10 asking clients is a warm lead and already has 10 add-on subscribers waiting.
+
+**Go-live checklist:**
+- Set `contactEmail` in `site/config.js` to show the "Get set up" button on the vet page.
+- The "Let us email them" option appears only when the pages are served by our server (`/site/...`). The static site offers email and call.
+
+## 5c. The federal route, in parallel
+
+Owner demand builds the network from the bottom up. The federal route builds credibility from the top down. Each helps the other.
+
+The options below are **to verify**: confirm current programs, topics and dates before applying.
+- **FDA Center for Veterinary Medicine (CVM):**
+  - Offer vet-confirmed reports in FDA's format, plus rates per treated animal, which spontaneous reports lack.
+  - Ask about a pilot, a research collaboration, or a contract for post-approval monitoring of specific drug classes.
+- **Federal small-business research grants (SBIR/STTR)** at agencies funding animal health or One Health work, such as USDA's.
+- **Public-health partners** (state veterinarians, One Health programs): for zoonotic and cross-species signals.
+
+An FDA relationship strengthens every other pitch: makers pay more for data the regulator values, and vets trust a tool the FDA uses.
+
 ## 6. Why vets say yes
 
 - **No new work:** the records they already keep, a nightly read-only connection, IT handled by us.
@@ -137,6 +180,7 @@ Organizations collectively earn more than we keep from them. That's the pitch to
 - Owner and caregiver verification.
 - Organization admin: connections, people, add-on pricing and split, sharing switches, export, delete.
 - A sign-in page for every role.
+- Owner-led requests to practices, with confirmed requests, rate-limited practice emails, opt-out and a sales pipeline.
 - Public product search on **real FDA (DailyMed) and EPA data**.
 - Public FDA report lookup on **real openFDA data**.
 

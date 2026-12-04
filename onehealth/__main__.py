@@ -54,6 +54,9 @@ def main(argv: list[str] | None = None) -> int:
     a = sub.add_parser("agent", help="clinic-side agent: pull, process locally, send reports")
     a.add_argument("config")
     a.add_argument("--every", type=int, default=0, help="repeat every N minutes (0 = once)")
+    d = sub.add_parser("demand", help="practices whose clients asked them to join")
+    d.add_argument("--send", action="store_true", help="email practices that are due (run daily)")
+    d.add_argument("--joined", metavar="KEY", help="mark a practice as joined and tell its clients")
     s = sub.add_parser("serve")
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=8000)
@@ -70,6 +73,14 @@ def main(argv: list[str] | None = None) -> int:
 
         from .export_static import export
         print(json.dumps(export(Path(args.out)), indent=2))
+    elif args.cmd == "demand":
+        from . import demand, notify
+        db = demand.connect()
+        if args.joined:
+            print(json.dumps({"owners_told": demand.mark_joined(db, args.joined, notify.from_env())}))
+        if args.send:
+            print(json.dumps({"emailed": demand.send_due(db, notify.from_env())}))
+        print(json.dumps(demand.top(db), indent=2))
     elif args.cmd == "agent":
         import time
         from pathlib import Path

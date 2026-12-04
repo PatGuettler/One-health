@@ -78,6 +78,27 @@
   .check input { width: auto; margin-top: 4px; }
   .done { background: var(--g-soft); border-radius: 10px; padding: 12px 14px; margin-top: 12px; }
   .err { color: #c62f30; margin-top: 8px; }
+  .credit { color: var(--muted); font-size: .8rem; margin-top: 40px; }
+  .vs { position: relative; display: grid; gap: 4px; }
+  .vs > label { font-size: .9rem; color: var(--muted); }
+  .vs .opt { font-size: .8rem; opacity: .8; }
+  .vs-box { position: relative; }
+  .vs-box input { padding-right: 48px; }
+  .near { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; cursor: pointer;
+    width: 40px; height: 40px; border-radius: 8px; color: var(--accent); display: grid; place-items: center; }
+  .near svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .near:hover { background: var(--a-soft); }
+  #vs-list { position: absolute; z-index: 5; top: 100%; left: 0; right: 0; margin: 4px 0 0; padding: 4px; list-style: none;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.14);
+    max-height: 340px; overflow-y: auto; }
+  #vs-list li { padding: 9px 10px; border-radius: 8px; cursor: pointer; display: grid; gap: 1px; }
+  #vs-list li[aria-selected="true"], #vs-list li:hover { background: var(--a-soft); }
+  #vs-list b { font-weight: 600; }
+  #vs-list small { color: var(--muted); }
+  #vs-list mark { background: none; color: var(--accent); font-weight: 700; }
+  #vs-list .none { cursor: default; color: var(--muted); }
+  #vs-list .none:hover { background: none; }
+  .vs-note { margin: 2px 0 0; font-size: .82rem; color: var(--muted); min-height: 1.2em; }
   @media (max-width: 640px) { .steps { grid-template-columns: 1fr; } fieldset { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -85,7 +106,7 @@
 <div class="wrap">
   <header class="top">
     <a class="mark" href="../">One Health <span>Signals</span></a>
-    <nav><a class="link" href="../how/">How it works</a> &nbsp;·&nbsp; <a class="link" href="../products/">Product safety</a> &nbsp;·&nbsp; <a class="link" href="./" aria-current="page">Ask your vet</a> &nbsp;·&nbsp; <a class="link" href="../vets/">For vets</a> &nbsp;·&nbsp; <a class="link" href="../privacy/">Privacy</a> &nbsp;·&nbsp; <a class="link" href="../login/">Sign in</a></nav>
+    <nav><a class="link" href="../products/">Product safety</a> &nbsp;·&nbsp; <a class="link" href="../owners/">Symptoms</a> &nbsp;·&nbsp; <a class="link" href="../vets/">For vets</a> &nbsp;·&nbsp; <a class="link" href="../login/">Sign in</a></nav>
   </header>
 
   <h1>Ask your vet to connect</h1>
@@ -100,7 +121,16 @@
   <form id="f" novalidate>
     <fieldset>
       <legend>Your vet</legend>
-      <label class="full">Practice name <input name="practice_name" required autocomplete="organization" placeholder="e.g. Maple Street Animal Hospital"></label>
+      <div class="full vs">
+        <label for="vq">Find your vet <span class="opt">name, town or ZIP</span></label>
+        <div class="vs-box">
+          <input id="vq" name="practice_name" required autocomplete="off" role="combobox" aria-expanded="false" aria-controls="vs-list"
+            aria-autocomplete="list" placeholder="Start typing, e.g. Maple Austin">
+          <button type="button" class="near" id="near" title="Vets near me" aria-label="Vets near me"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg></button>
+        </div>
+        <ul id="vs-list" role="listbox" hidden></ul>
+        <p class="vs-note" id="vs-note"></p>
+      </div>
       <label>Town or city <input name="practice_city" autocomplete="address-level2"></label>
       <label>Practice phone <input name="practice_phone" type="tel" autocomplete="off"></label>
       <label class="full">Practice email <input name="practice_email" type="email" autocomplete="off" placeholder="Often on their website or your appointment reminders"></label>
@@ -109,7 +139,7 @@
       <legend>Your pet</legend>
       <label>Name <input name="pet_name" autocomplete="off"></label>
       <label>Animal
-        <select name="species"><option value="">Choose</option><option>dog</option><option>cat</option><option>horse</option><option>rabbit</option><option>bird</option><option value="pet">other</option></select></label>
+        <input name="species" list="animals" placeholder="e.g. dog, goat, hamster" autocomplete="off"><datalist id="animals"></datalist></label>
       <label class="full">Product you'd like alerts for (optional) <input name="product" placeholder="e.g. a flea collar or medicine"></label>
     </fieldset>
     <fieldset>
@@ -148,8 +178,10 @@
       <div class="row"><a class="btn ghost" id="tel" href="#">Call the practice</a></div>
     </section>
   </div>
+  <p class="credit">Vet practice list © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, with towns from the US Census.</p>
 </div>
 
+<footer class="sitefoot" style="max-width:960px;margin:48px auto 0;padding:20px 16px 40px;border-top:1px solid var(--line);color:var(--muted);font-size:.88rem;display:flex;gap:6px 16px;flex-wrap:wrap"><a style="color:inherit" href="../how/">How it works</a><a style="color:inherit" href="../privacy/">Privacy</a><a style="color:inherit" href="../ask/">Ask your vet</a><a style="color:inherit" href="../vets/">For vets</a></footer>
 <script src="../config.js"></script>
 <script>
 (() => {
@@ -167,6 +199,67 @@
   // static hosting only offers email and call.
   if (location.pathname.startsWith("/site/")) fetch(new URL("/api/vet-requests/ping", location.href)).then((r) => r.ok && r.json())
     .then((j) => { if (j && j.ok) api = new URL("/api/vet-requests", location.href).href; }).catch(() => {});
+
+  /* ---- find your vet: real practices (OpenStreetMap), filtered as you type ---- */
+  const vq = $("vq"), list = $("vs-list"), note = $("vs-note");
+  let VETS = null, hits = [], cur = -1, here = null, picked = null;
+  const loadVets = () => (VETS ??= fetch("vets.json").then((r) => r.json()).then((d) => d.rows.map((r) => ({
+    name: r[0], town: r[1], st: r[2], zip: r[3], phone: r[4], email: r[5], web: r[6], lat: r[7], lon: r[8],
+    hay: ` ${r[0]} ${r[1]} ${r[2]} ${r[3]} `.toLowerCase().replace(/[^\w ]+/g, " ") }))).catch(() => []));
+  const dist = (v) => here ? Math.hypot(v.lat - here[0], (v.lon - here[1]) * Math.cos(here[0] * Math.PI / 180)) * 111 : 0;
+  const hl = (t, words) => !words.length ? esc(t) : esc(t).replace(new RegExp(`\\b(${words.map((w) => w.replace(/[^\w]/g, "")).filter(Boolean).join("|")})`, "gi"),
+    (m) => `<mark>${m}</mark>`);
+  function esc(x) { return String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+  async function find() {
+    const all = await loadVets();
+    const words = vq.value.toLowerCase().replace(/[^\w ]+/g, " ").split(/\s+/).filter(Boolean);
+    if (!words.length && !here) { close(); return; }
+    let r = all.filter((v) => words.every((w) => v.hay.includes(" " + w) || (w.length > 3 && v.hay.includes(w))));
+    const score = (v) => (v.name.toLowerCase().startsWith(words[0] || "\u0000") ? 0 : 1);
+    r.sort(here ? (a, b) => dist(a) - dist(b) : (a, b) => score(a) - score(b) || a.name.localeCompare(b.name));
+    hits = r.slice(0, 30); cur = -1;
+    list.innerHTML = hits.length ? hits.map((v, i) => `<li role="option" id="vs-${i}" data-i="${i}" aria-selected="false">
+        <b>${hl(v.name, words)}</b><small>${hl([v.town, v.st].filter(Boolean).join(", "), words)}${v.zip ? " " + esc(v.zip) : ""}${v.phone ? " · " + esc(v.phone) : ""}${here ? ` · ${dist(v).toFixed(1)} km` : ""}</small></li>`).join("")
+      : `<li class="none">No match in our list. Keep typing the full name and we'll use it as written.</li>`;
+    list.hidden = false; vq.setAttribute("aria-expanded", "true");
+    note.textContent = hits.length ? `${r.length > 30 ? "30 of " : ""}${r.length.toLocaleString("en-US")} practice${r.length === 1 ? "" : "s"}` : "";
+  }
+  function close() { list.hidden = true; vq.setAttribute("aria-expanded", "false"); cur = -1; vq.removeAttribute("aria-activedescendant"); }
+  function choose(v) {
+    picked = v;
+    vq.value = v.name;
+    f.elements.practice_city.value = [v.town, v.st].filter(Boolean).join(", ");
+    f.elements.practice_phone.value = v.phone || "";
+    f.elements.practice_email.value = v.email || "";
+    note.innerHTML = v.email ? "" : v.web ? `No email on file. Their website may list one: <a href="${esc(v.web)}" target="_blank" rel="noopener">${esc(v.web.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}</a>` : "";
+    close();
+  }
+  vq.addEventListener("focus", loadVets, { once: true });
+  vq.addEventListener("input", () => { picked = null; vq.setCustomValidity(""); find(); });
+  vq.addEventListener("keydown", (e) => {
+    if (list.hidden || !hits.length) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault(); cur = (cur + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length;
+      list.querySelectorAll("li").forEach((li, i) => li.setAttribute("aria-selected", String(i === cur)));
+      vq.setAttribute("aria-activedescendant", `vs-${cur}`); $(`vs-${cur}`).scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter" && cur >= 0) { e.preventDefault(); choose(hits[cur]); }
+    else if (e.key === "Escape") close();
+  });
+  list.addEventListener("mousedown", (e) => { const li = e.target.closest("[data-i]"); if (li) { e.preventDefault(); choose(hits[+li.dataset.i]); } });
+  vq.addEventListener("blur", () => setTimeout(close, 120));
+  $("near").onclick = () => {
+    if (!navigator.geolocation) { note.textContent = "Your browser can't share location."; return; }
+    note.textContent = "Finding vets near you…";
+    navigator.geolocation.getCurrentPosition((p) => { here = [p.coords.latitude, p.coords.longitude]; vq.focus(); find(); },
+      () => { note.textContent = "Location not shared. Type a town or ZIP instead."; }, { timeout: 10000 });
+  };
+
+  // every animal type in the FDA reports, for the "Animal" field
+  fetch("../owners/data/index.json").then((r) => r.json()).then((d) => {
+    const names = d.species.filter((x) => x.id !== "all" && x.id !== "human").flatMap((x) => (x.animals || []).map(([n]) => n))
+      .filter((n) => !/^Other /.test(n)).sort((a, b) => a.localeCompare(b));
+    $("animals").innerHTML = names.map((n) => `<option value="${esc(n.toLowerCase())}">`).join("");
+  }).catch(() => {});
 
   const v = () => Object.fromEntries([...new FormData(f)].map(([k, x]) => [k, String(x).trim()]));
 

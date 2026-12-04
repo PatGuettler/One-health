@@ -65,17 +65,28 @@ const getJSON = (f) => (cache[f] ??= fetch(`data/${f}`).then((r) => {
   if (!r.ok) throw new Error(f);
   return r.json();
 }));
-async function loadSpecies(id) {
+let animal = "";   // a single animal type within the group, e.g. "Goat" in sheep & goat
+async function loadSpecies(id, type = "") {
   species = id;
   SP = await getJSON(`${id}.json`);
-  document.querySelectorAll("#species [data-sp]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.sp === id)));
-  const more = $("#species select");
-  if (more) more.value = [...more.options].some((o) => o.value === id) ? id : "";
-  const breeds = [...new Set(SP.signs.flatMap((s) => (s.breeds || []).map((b) => b.breed)))].sort();
-  $("#breed").innerHTML = `<option value="">Any breed</option>` + breeds.map((b) => `<option>${esc(b)}</option>`).join("");
+  const animals = SP.animals || [];
+  animal = animals.some((a) => a.name === type) ? type : "";
+  const sel = $("#animal");
+  sel.value = `${id}|${animal}`;
+  if (sel.selectedIndex < 0) sel.value = `${id}|${animals.length === 1 ? animals[0].name : ""}`;
+  const counts = new Map();
+  for (const a of animals.filter((a) => !animal || a.name === animal))
+    for (const [b, n] of a.breeds) counts.set(b, (counts.get(b) || 0) + n);
+  const breeds = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  $("#breeds").innerHTML = breeds.map(([b, n]) => `<option value="${esc(b)}" label="${fmt(n)} report${n === 1 ? "" : "s"}">`).join("");
+  BREEDS = new Set(breeds.map(([b]) => b));
+  if (!BREEDS.has($("#breed").value)) $("#breed").value = "";
+  $("#breed").placeholder = breeds.length ? `Any of ${fmt(breeds.length)} breeds, type to search` : "Any breed";
   $("#breed-wrap").hidden = !breeds.length;
   return SP;
 }
+let BREEDS = new Set();
+const breedValue = () => (BREEDS.has($("#breed").value.trim()) ? $("#breed").value.trim() : "");
 
 const groupLabel = (id) => (IDX.groups.find((g) => g.id === id) || {}).label;
 const signLabel = (s) => (s.startsWith("t:") ? s.slice(2).replace(/\s*\(see .*?\)\s*/gi, " ").replace(/\s+NOS$/, "").trim() : groupLabel(s));
@@ -163,10 +174,11 @@ async function run(pushState = true) {
     const best = (where.find(([s]) => s !== "human") || where[0] || [])[0];
     if (best && best !== species) { await loadSpecies(best); r = parse(q); }
   }
-  const breed = $("#breed").value;
+  const breed = breedValue();
   if (pushState) {
     const u = new URL(location.href);
     u.searchParams.set("q", q); u.searchParams.set("animal", species);
+    if (animal) u.searchParams.set("type", animal); else u.searchParams.delete("type");
     history.replaceState(null, "", u);
   }
   let h = "";
@@ -370,19 +382,18 @@ function browse() {
   buildAliases();
   $("#source").innerHTML = `Source: <a href="${esc(IDX.source_url)}">U.S. FDA Center for Veterinary Medicine adverse event reports, via openFDA</a>:
     ${fmt(IDX.total_reports)} reports across all species. FDA data exported ${esc(IDX.fda_export_date)}; page built ${esc(IDX.built)}.`;
-  const main = ["all", "dog", "cat", "horse", "cattle", "pig", "sheep-goat", "poultry", "rabbit", "human"];
-  const shown = IDX.species.filter((s) => main.includes(s.id)).sort((a, b) => main.indexOf(a.id) - main.indexOf(b.id));
-  const rest = IDX.species.filter((s) => !main.includes(s.id));
-  $("#species").innerHTML = shown.map((s) => `<button type="button" data-sp="${esc(s.id)}" aria-pressed="false">${esc(s.label)}</button>`).join("") +
-    (rest.length ? `<select aria-label="More animals"><option value="">More…</option>${rest.map((s) =>
-      `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join("")}</select>` : "");
-  $("#species").addEventListener("click", async (e) => {
-    const b = e.target.closest("[data-sp]"); if (!b) return;
-    await loadSpecies(b.dataset.sp); $("#q").value.trim() ? run() : browse();
-  });
-  $("#species select")?.addEventListener("change", async (e) => {
-    if (!e.target.value) return;
-    await loadSpecies(e.target.value); $("#q").value.trim() ? run() : browse();
+  // every animal type in the FDA data, grouped
+  const opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`;
+  const groups = IDX.species.filter((s) => s.id !== "all" && s.id !== "human");
+  const people = IDX.species.find((s) => s.id === "human");
+  $("#animal").innerHTML = opt("all|", `All animals (${fmt(IDX.species[0].reports)} reports)`) +
+    groups.map((g) => `<optgroup label="${esc(g.label)}">` +
+      ((g.animals || []).length > 1 ? opt(`${g.id}|`, `All ${g.plural} (${fmt(g.reports)})`) : "") +
+      (g.animals || []).map(([name, n]) => opt(`${g.id}|${name}`, `${name} (${fmt(n)})`)).join("") + `</optgroup>`).join("") +
+    (people ? `<optgroup label="People">${opt("human|", `People exposed to animal medicines (${fmt(people.reports)})`)}</optgroup>` : "");
+  $("#animal").addEventListener("change", async (e) => {
+    const [id, type] = e.target.value.split("|");
+    await loadSpecies(id, type); $("#q").value.trim() ? run() : browse();
   });
   $("#names").innerHTML = Object.values(IDX.medicines).flatMap((m) => [m.label, ...m.brands])
     .concat(IDX.groups.map((g) => g.label)).map((n) => `<option value="${esc(n)}">`).join("");
@@ -391,7 +402,7 @@ function browse() {
   $("#examples").innerHTML = ex.map((e) => `<button type="button" class="chip">${esc(e)}</button>`).join("");
   $("#examples").onclick = (e) => { const b = e.target.closest("button"); if (b) { $("#q").value = b.textContent; run(); } };
   $("#f").onsubmit = (e) => { e.preventDefault(); run(); };
-  $("#breed").onchange = () => { if ($("#q").value.trim()) run(); };
+  $("#breed").addEventListener("change", () => { if ($("#q").value.trim()) run(); });
   $("#out").addEventListener("click", async (e) => {
     const sw = e.target.closest("[data-switch]"), med = e.target.closest("[data-med]"), sign = e.target.closest("[data-sign]");
     if (sw) { const keep = $("#q").value; await loadSpecies(sw.dataset.switch); $("#q").value = keep; run(); }
@@ -400,7 +411,7 @@ function browse() {
   });
   const params = new URLSearchParams(location.search);
   const start = params.get("animal");
-  await loadSpecies(IDX.species.some((s) => s.id === start) ? start : "all");
+  await loadSpecies(IDX.species.some((s) => s.id === start) ? start : "all", params.get("type") || "");
   const q = params.get("q");
   if (q) { $("#q").value = q; run(false); } else browse();
 })();

@@ -8,21 +8,19 @@
 </head>
 <body data-static-base="data/">
 <header class="top">
-  <div class="brand">
+  <a class="brand" id="home-link" href="/site/">
     <span class="logo" aria-hidden="true">◎</span>
-    <div>
-      <div class="name">One Health Signals</div>
-      <div class="tag">Drug-safety signals from veterinary clinic records</div>
-    </div>
-  </div>
-  <nav class="tabs" role="tablist">
+    <span class="name">One Health Signals</span>
+  </a>
+  <nav class="tabs" role="tablist" aria-label="Sections">
     <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
-    <button role="tab" data-tab="privacy">1 · Privacy</button>
-    <button role="tab" data-tab="review">2 · Vet review</button>
-    <button role="tab" data-tab="sponsor">3 · Sponsor signals</button>
-    <button role="tab" data-tab="ownerapp">4 · Owner app</button>
-    <button role="tab" data-tab="org">5 · Organization</button>
+    <button role="tab" data-tab="org">Organization</button>
+    <button role="tab" data-tab="review">Review queue</button>
+    <button role="tab" data-tab="sponsor">Safety signals</button>
+    <button role="tab" data-tab="ownerapp">Owner app</button>
+    <button role="tab" data-tab="privacy">Privacy</button>
   </nav>
+  <div class="me" id="me"></div>
 </header>
 
 <main>
@@ -114,9 +112,6 @@
 
   <!-- ORGANIZATION -->
   <section id="tab-org" class="tab"><div id="org"></div></section>
-
-  <!-- SIGN IN (demo users) -->
-  <section id="tab-signin" class="tab"><div id="signin"></div></section>
 </main>
 
 <div id="tooltip" class="tooltip" role="status" hidden></div>

@@ -33,12 +33,18 @@ BUCKETS = 48
 
 SPECIES = [
     ("dog", r"\b(dogs?|pupp(y|ies)|canine)\b"), ("cat", r"\b(cats?|kittens?|feline)\b"),
-    ("horse", r"\b(horses?|equine|foals?|ponies|pony)\b"),
-    ("cattle", r"\b(cattle|cows?|calves|calf|heifers?|steers?|bovine|bulls?)\b"),
+    ("horse", r"\b(horses?|equine|foals?|ponies|pony|donkeys?|mules?)\b"),
+    ("cattle", r"\b(cattle|cows?|calves|calf|heifers?|steers?|bovine|bulls?|bison)\b"),
     ("pig", r"\b(swine|pigs?|hogs?|sows?|piglets?)\b"), ("sheep-goat", r"\b(sheep|goats?|lambs?|ewes?|kids)\b"),
-    ("poultry", r"\b(chickens?|poultry|turkeys?|broilers?|layers?|ducks?)\b"),
-    ("fish", r"\b(fish|salmonids?|catfish|trout)\b"), ("bird", r"\b(birds?|parrots?|budgies?|canar(y|ies))\b"),
+    ("poultry", r"\b(chickens?|poultry|turkeys?|broilers?|layers?|ducks?|quail|pheasants?|geese)\b"),
+    ("fish", r"\b(fish|salmonids?|catfish|trout|tilapia|shrimp|lobsters?)\b"),
+    ("bird", r"\b(birds?|parrots?|budgies?|canar(y|ies)|pigeons?|cockatiels?|psittacine)\b"),
     ("rabbit", r"\b(rabbits?)\b"), ("ferret", r"\b(ferrets?)\b"),
+    ("small-pet", r"\b(guinea pigs?|hamsters?|gerbils?|chinchillas?|rats?|mice|rodents?|hedgehogs?)\b"),
+    ("reptile", r"\b(reptiles?|turtles?|tortoises?|snakes?|lizards?|iguanas?|amphibians?|frogs?)\b"),
+    ("camelid", r"\b(llamas?|alpacas?|camelids?|camels?)\b"),
+    ("bee", r"\b(honey ?bees?|bees|beehives?|colonies of bees)\b"),
+    ("wild", r"\b(deer|elk|zoo|wildlife|exotic animals?|mink|primates?|monkeys?)\b"),
 ]
 CATEGORY = {   # FDA marketing category -> (plain status, rank: higher = more vetted)
     "NADA": ("FDA-approved", 3), "ANADA": ("FDA-approved generic", 3),

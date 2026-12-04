@@ -17,8 +17,8 @@
     return (await shards[b])[id];
   }
 
-  const ANIMALS = [["all", "All animals"], ["dog", "Dogs"], ["cat", "Cats"], ["horse", "Horses"], ["farm", "Farm animals"]];
-  const FARM = ["cattle", "pig", "sheep-goat", "poultry"];
+  const ANIMAL_ORDER = ["dog", "cat", "horse", "cattle", "pig", "sheep-goat", "poultry", "rabbit", "ferret", "small-pet",
+    "bird", "reptile", "fish", "camelid", "bee", "wild"];
   const KINDS = [["all", "Everything"], ["fda", "Medicines (FDA)"], ["epa", "Pesticides: collars, spot-ons… (EPA)"]];
   const st = { animal: "all", kind: "all", approved: false };
   const SYN = { "flea collar": "collar", "tick collar": "collar", "spot on": "spot-on", "flea shampoo": "shampoo",
@@ -28,7 +28,10 @@
     .map((x) => `<button type="button" class="chip" data-q="${esc(x)}">${esc(x)}</button>`).join("");
   function renderFilters() {
     const b = (grp, v, label, on) => `<button type="button" data-${grp}="${v}" aria-pressed="${on}">${esc(label)}</button>`;
-    $("#filters").innerHTML = ANIMALS.map(([v, l]) => b("animal", v, l, st.animal === v)).join("") + `<span class="sep"></span>` +
+    const n = (a) => P.filter((p) => p.species.includes(a)).length;
+    $("#filters").innerHTML = `<select data-animal-pick aria-label="Animal"><option value="all">All animals</option>${ANIMAL_ORDER.filter(n).map((a) =>
+      `<option value="${a}" ${st.animal === a ? "selected" : ""}>${esc(SP[a][0].toUpperCase() + SP[a].slice(1))} (${fmt(n(a))})</option>`).join("")}</select>` +
+      `<span class="sep"></span>` +
       KINDS.map(([v, l]) => b("kind", v, l, st.kind === v)).join("") + `<span class="sep"></span>` +
       b("approved", "1", "FDA-approved or EPA-registered only", st.approved);
   }
@@ -37,7 +40,9 @@
     return `<span class="badge ${cls}">${p.rank >= 2 ? "✓" : p.rank === 0 ? "!" : "·"} ${esc(p.status)}</span>`;
   };
   const SP = { dog: "dogs", cat: "cats", horse: "horses", cattle: "cattle", pig: "pigs", "sheep-goat": "sheep & goats",
-    poultry: "poultry", fish: "fish", bird: "birds", rabbit: "rabbits", ferret: "ferrets" };
+    poultry: "poultry", fish: "fish & shrimp", bird: "birds", rabbit: "rabbits", ferret: "ferrets",
+    "small-pet": "small pets (hamsters, guinea pigs…)", reptile: "reptiles & amphibians", camelid: "llamas & alpacas",
+    bee: "honey bees", wild: "zoo & wild animals" };
   const TYPE = { collar: "Collar", "spot-on": "Spot-on", shampoo: "Shampoo", dip: "Dip", powder: "Powder", spray: "Spray",
     wipe: "Wipe", chewable: "Chewable", other: "Pesticide", household: "Household product, also labelled for pets", Rx: "Prescription", OTC: "Over the counter", VFD: "Vet feed directive" };
 
@@ -46,7 +51,7 @@
     for (const [k, v] of Object.entries(SYN)) terms = terms.replace(k, v);
     const words = terms.split(/\s+/).filter(Boolean);
     let r = P.filter((p) => words.every((w) => p.hay.includes(w) || (w === "collar" && p.type === "collar")));
-    if (st.animal !== "all") r = r.filter((p) => st.animal === "farm" ? p.species.some((s) => FARM.includes(s)) : p.species.includes(st.animal));
+    if (st.animal !== "all") r = r.filter((p) => p.species.includes(st.animal));
     if (st.kind !== "all") r = r.filter((p) => p.kind === st.kind);
     if (st.approved) r = r.filter((p) => p.rank >= 2);
     const first = words[0] || "";
@@ -128,6 +133,9 @@
   $("#f").addEventListener("submit", (e) => { e.preventDefault(); run(); });
   $("#q").addEventListener("input", () => { clearTimeout(run.t); run.t = setTimeout(run, 180); });
   $("#ex").addEventListener("click", (e) => { const b = e.target.closest("[data-q]"); if (b) { $("#q").value = b.dataset.q; run(); } });
+  $("#filters").addEventListener("change", (e) => {
+    if (e.target.matches("[data-animal-pick]")) { st.animal = e.target.value; renderFilters(); run(); }
+  });
   $("#filters").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.animal) st.animal = b.dataset.animal;

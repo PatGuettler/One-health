@@ -62,6 +62,8 @@
   .filters button { font: inherit; font-size: .88rem; border: 1px solid var(--line); background: var(--bg); color: var(--text);
     border-radius: 99px; padding: 4px 12px; cursor: pointer; }
   .filters button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .filters select { font: inherit; font-size: .88rem; border: 1px solid var(--line); background: var(--bg); color: var(--text);
+    border-radius: 99px; padding: 6px 12px; max-width: 100%; }
   .filters .sep { width: 1px; background: var(--line); margin: 0 4px; }
   .count { color: var(--muted); font-size: .9rem; margin: 14px 0 6px; }
   .list { display: grid; gap: 8px; }
@@ -114,7 +116,7 @@
 <div class="wrap">
   <header class="top">
     <a class="mark" href="../"><span>◎</span> One Health Signals</a>
-    <nav><a class="link" href="../how/">How it works</a> &nbsp;·&nbsp; <a class="link" href="./" aria-current="page">Product safety</a> &nbsp;·&nbsp; <a class="link" href="../ask/">Ask your vet</a> &nbsp;·&nbsp; <a class="link" href="../vets/">For vets</a> &nbsp;·&nbsp; <a class="link" href="../privacy/">Privacy</a> &nbsp;·&nbsp; <a class="link" href="../login/">Sign in</a></nav>
+    <nav><a class="link" href="./" aria-current="page">Product safety</a> &nbsp;·&nbsp; <a class="link" href="../owners/">Symptoms</a> &nbsp;·&nbsp; <a class="link" href="../vets/">For vets</a> &nbsp;·&nbsp; <a class="link" href="../login/">Sign in</a></nav>
   </header>
   <h1>Is this pet product safe?</h1>
   <p class="lede">Medicines, flea collars, spot-ons, shampoos. Official records only: who regulates it, its label warnings, government notices, and problems reported to the FDA.</p>
@@ -128,6 +130,8 @@
   <div id="out" aria-live="polite"></div>
   <footer id="foot"></footer>
 </div>
+
+<footer class="sitefoot" style="max-width:960px;margin:48px auto 0;padding:20px 16px 40px;border-top:1px solid var(--line);color:var(--muted);font-size:.88rem;display:flex;gap:6px 16px;flex-wrap:wrap"><a style="color:inherit" href="../how/">How it works</a><a style="color:inherit" href="../privacy/">Privacy</a><a style="color:inherit" href="../ask/">Ask your vet</a><a style="color:inherit" href="../vets/">For vets</a></footer>
 <script src="products.js"></script>
 </body>
 </html>

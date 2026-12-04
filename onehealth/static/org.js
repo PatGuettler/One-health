@@ -5,19 +5,19 @@
 
 const ORG_NAME = "Cedar Hollow Veterinary Group";
 const ROLES = [
-  { id: "vet", who: "Dr. Maya Ortiz", title: "Veterinarian", where: "Cedar Hollow Animal Clinic", icon: "stethoscope",
+  { id: "vet", email: "maya.ortiz@cedarhollow.example", who: "Dr. Maya Ortiz", title: "Veterinarian", where: "Cedar Hollow Animal Clinic", icon: "stethoscope",
     tabs: ["review"], start: "review", does: "Approve or reject flagged side effects" },
-  { id: "admin", who: "Jordan Lee", title: "Practice manager", where: ORG_NAME, icon: "building",
+  { id: "admin", email: "jordan.lee@cedarhollow.example", who: "Jordan Lee", title: "Practice manager", where: ORG_NAME, icon: "building",
     tabs: ["org", "review", "overview", "privacy"], start: "org", does: "People, add-on plan, revenue, data" },
-  { id: "it", who: "Priya Nair", title: "IT administrator", where: ORG_NAME, icon: "plug",
+  { id: "it", email: "priya.nair@cedarhollow.example", who: "Priya Nair", title: "IT administrator", where: ORG_NAME, icon: "plug",
     tabs: ["org", "privacy"], start: "org", section: "connections", does: "Connect systems once; watch daily syncs" },
-  { id: "owner", who: "Elena Abernathy", title: "Pet owner", where: "Linked to their own pet", icon: "paw",
+  { id: "owner", email: "elena.abernathy@example.com", who: "Elena Abernathy", title: "Pet owner", where: "Linked to their own pet", icon: "paw",
     tabs: ["ownerapp"], start: "ownerapp", demo: "owner", does: "Medicines, check-ins, report a problem" },
-  { id: "caregiver", who: "Sam Rivera", title: "Pet sitter (invited)", where: "Invited by the owner", icon: "heart",
+  { id: "caregiver", email: "sam.sitter@example.net", who: "Sam Rivera", title: "Pet sitter (invited)", where: "Invited by the owner", icon: "heart",
     tabs: ["ownerapp"], start: "ownerapp", demo: "caregiver", does: "Report what you see while caring" },
-  { id: "sponsor", who: "Drug-safety team", title: "Drug maker", where: "Pharmacovigilance", icon: "chart",
+  { id: "sponsor", email: "safety@maker.example", who: "Drug-safety team", title: "Drug maker", where: "Pharmacovigilance", icon: "chart",
     tabs: ["sponsor"], start: "sponsor", does: "Rates and signals. Never an identity" },
-  { id: "operator", who: "One Health team", title: "Platform operator", where: "All organizations", icon: "grid",
+  { id: "operator", email: "team@onehealth.example", who: "One Health team", title: "Platform operator", where: "All organizations", icon: "grid",
     tabs: ["overview", "privacy", "review", "sponsor", "ownerapp", "org"], start: "overview", does: "Everything, for support" },
 ];
 const ICONS = {
@@ -36,25 +36,6 @@ const ROLE_KEY = "onehealth-demo-role";
 const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "null") ?? d; } catch { return d; } };
 const lsPut = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 const currentRole = () => ROLES.find((r) => r.id === lsGet(ROLE_KEY, null)) || null;
-
-function signInView({ $, esc, onPick }) {
-  const card = (r) => `<button class="si-card" data-role="${r.id}">
-      <span class="si-ic">${icon(r.icon)}</span>
-      <span class="si-who">${esc(r.who)}</span><span class="si-title">${esc(r.title)}</span>
-      <span class="si-where">${esc(r.where)}</span><span class="si-does">${esc(r.does)}</span></button>`;
-  $("#signin").innerHTML = `<div class="si">
-    <h2>Sign in</h2>
-    <div class="si-group"><h3>${esc(ORG_NAME)}</h3><div class="si-grid">${ROLES.filter((r) => ["vet", "admin", "it"].includes(r.id)).map(card).join("")}</div></div>
-    <div class="si-group"><h3>Pet owners &amp; caregivers</h3><div class="si-grid">${ROLES.filter((r) => r.demo).map(card).join("")}</div></div>
-    <div class="si-group"><h3>Partners</h3><div class="si-grid">${ROLES.filter((r) => ["sponsor", "operator"].includes(r.id)).map(card).join("")}
-      <div class="si-card static"><span class="si-ic">${icon("inbox")}</span><span class="si-who">FDA</span><span class="si-title">Regulator</span>
-        <span class="si-does">No sign-in: approved reports arrive through the FDA gateway</span></div></div></div>
-    <div class="si-group"><h3>Anyone</h3><div class="si-grid">
-      <a class="si-card" href="${document.body.dataset.staticBase ? "../products/" : "https://patguettler.github.io/One-health/products/"}"><span class="si-ic">${icon("search")}</span><span class="si-who">Public</span>
-        <span class="si-title">No account</span><span class="si-does">Search any pet medicine or flea product</span></a></div></div>
-  </div>`;
-  $("#signin").onclick = (e) => { const b = e.target.closest("[data-role]"); if (b) onPick(ROLES.find((r) => r.id === b.dataset.role)); };
-}
 
 /* ---------- organization admin ---------- */
 const STAFF = [

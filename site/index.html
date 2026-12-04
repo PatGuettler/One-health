@@ -113,6 +113,13 @@
     background: var(--soft); border-radius: 14px; padding: 22px; }
   .lookup p { margin: 0; color: var(--muted); max-width: 50ch; }
   .lookup b { color: var(--text); display: block; font-size: 1.15rem; margin-bottom: 2px; }
+  .paths { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .paths a { display: grid; gap: 4px; padding: 20px; border: 1px solid var(--line); border-radius: 14px; text-decoration: none; color: var(--text); }
+  .paths a:hover { border-color: var(--accent); }
+  .paths b { font-size: 1.1rem; }
+  .paths span { color: var(--muted); font-size: .95rem; }
+  @media (max-width: 640px) { .paths { grid-template-columns: 1fr; } }
+  footer a { color: var(--muted); }
   footer { border-top: 1px solid var(--line); padding: 28px 0 48px; color: var(--muted); font-size: .9rem; }
   footer .row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 
@@ -136,7 +143,7 @@
 <div class="wrap">
   <header class="top">
     <div class="mark"><span>◎</span> One Health Signals</div>
-    <nav><a class="link" href="how/">How it works</a> &nbsp;·&nbsp; <a class="link" href="products/">Product safety</a> &nbsp;·&nbsp; <a class="link" href="ask/">Ask your vet</a> &nbsp;·&nbsp; <a class="link" href="vets/">For vets</a> &nbsp;·&nbsp; <a class="link" href="privacy/">Privacy</a> &nbsp;·&nbsp; <a class="link" href="login/">Sign in</a></nav>
+    <nav><a class="link" href="products/">Product safety</a> &nbsp;·&nbsp; <a class="link" href="owners/">Symptoms</a> &nbsp;·&nbsp; <a class="link" href="vets/">For vets</a> &nbsp;·&nbsp; <a class="link" href="login/">Sign in</a></nav>
   </header>
 </div>
 
@@ -144,7 +151,7 @@
   <div class="wrap hero">
     <h1>Every animal’s record, counted toward safer medicines.</h1>
     <p class="lede">We find drug side effects across the whole record vets already keep, plus what verified owners see at home. Vets change nothing, and they earn from it.</p>
-    <a class="btn" href="login/">Try a demo sign-in</a><a class="btn ghost" href="how/">See how it works</a>
+    <a class="btn" href="products/">Check a pet product</a><a class="btn ghost" href="vets/">For vet practices</a>
   </div>
 
   <section id="problem">
@@ -162,63 +169,13 @@
     </div>
   </section>
 
-  <section id="how">
+  <section id="paths">
     <div class="wrap">
-      <h2>How it works</h2>
-      <p class="sub">We connect to the practice software the clinic already uses, cloud or office server, and lock identities away in the organization’s own private space.</p>
-      <div class="flow">
-        <div class="ins">
-          <div class="node">
-            <span class="tag">Clinic, as today</span>
-            <h3>Practice software</h3>
-            <ul class="two"><li>Notes</li><li>Doses &amp; vaccines</li><li>Prescriptions</li><li>Lab results</li><li>Weights &amp; vitals</li><li>Diagnoses</li><li>Referrals</li><li>Documents</li></ul>
-          </div>
-          <div class="node">
-            <span class="tag">Verified, linked to the animal</span>
-            <h3>Owners &amp; caregivers</h3>
-            <ul><li>What they see at home</li><li>Weights, temperatures</li></ul>
-          </div>
-        </div>
-        <div class="arrow" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h19M17 8l6 6-6 6"/></svg></div>
-        <div class="node us">
-          <span class="tag">Hosted for your organization</span>
-          <h3>One Health</h3>
-          <ul><li>Identities locked away</li><li>Side effects found in every area</li><li>Linked to recent doses</li><li>Rates vs similar animals</li></ul>
-        </div>
-        <div class="arrow" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h19M17 8l6 6-6 6"/></svg></div>
-        <div class="outs">
-          <div class="node"><h3>Drug-safety teams</h3><ul><li>Real rates, not just counts</li><li>Never see an identity</li></ul></div>
-          <div class="node"><h3>FDA</h3><ul><li>Complete, vet-confirmed reports</li></ul></div>
-        </div>
-      </div>
-      <p class="loop"><svg viewBox="0 0 34 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M30 4v6a6 6 0 0 1-6 6H6M11 11l-5 5 5 5"/></svg>
-        Only when we find a likely case does the vet hear from us: one click to confirm, with the report already filled in.</p>
-    </div>
-  </section>
-
-  <section id="clinic">
-    <div class="wrap">
-      <h2>What vets do</h2>
-      <p class="sub">Almost nothing. Their IT team and ours connect the systems once. <a href="privacy/">How we keep it private</a>.</p>
-      <div class="effort">
-        <div><span class="when">Once</span><p class="what">IT connects</p><p class="how">We work with your IT team to connect each system read-only. We build it. Nothing on staff laptops or tablets.</p><div class="meter"><i style="width:12%"></i></div></div>
-        <div><span class="when">Every day</span><p class="what">Nothing</p><p class="how">New records arrive overnight. Vets work exactly as they do now.</p><div class="meter"><i style="width:0"></i></div></div>
-        <div><span class="when">A few times a month</span><p class="what">One click</p><p class="how">Mark what’s related on any device. One report covers every medicine and reaction. Skipping is fine.</p><div class="meter"><i style="width:6%"></i></div></div>
-      </div>
-      <div class="never" aria-label="What clinics never do">
-        <span class="lbl">Never</span><span><svg viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg>New software to learn</span><span><svg viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg>Forms to fill</span><span><svg viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg>Duplicate entry</span><span><svg viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg>Sharing client identities</span><span><svg viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg>Cost</span>
-      </div>
-    </div>
-  </section>
-
-  <section id="earn">
-    <div class="wrap">
-      <h2>How vets earn</h2>
-      <p class="sub">The organization owns its data and its people. It decides what to offer.</p>
-      <div class="earn">
-        <div><b>Owner add-on</b><p>Clients pay a monthly fee for medicine history, check-ins and safety alerts. You set the price and keep 70%.</p></div>
-        <div><b>Data share</b><p>Drug makers pay for de-identified safety data. You get a fee for every report your vets approve.</p></div>
-        <div><b>Reports filed for you</b><p>Required FDA reports go out complete, with no paperwork for your team.</p></div>
+      <div class="paths">
+        <a href="products/"><b>Is a product safe?</b><span>Medicines, flea collars, spot-ons. Official FDA and EPA records.</span></a>
+        <a href="owners/"><b>Is this happening to other animals?</b><span>Search a symptom or medicine across 1.4 million FDA reports.</span></a>
+        <a href="ask/"><b>Get it for your own pet</b><span>Find your vet and ask them to connect. We write the message.</span></a>
+        <a href="vets/"><b>Run a vet practice?</b><span>Free to connect, no new work, and you earn from it.</span></a>
       </div>
     </div>
   </section>
@@ -240,24 +197,12 @@
     </div>
   </section>
 
-  <section id="owners">
-    <div class="wrap">
-      <div class="lookup">
-        <p><b>Is a pet product safe?</b>Medicines, flea collars, spot-ons. Official FDA and EPA records, plus 1.4 million FDA reports.</p>
-        <a class="btn" href="products/">Product safety search</a>
-      </div>
-      <div class="lookup" style="margin-top:16px">
-        <p><b>Want this for your own pet?</b>Ask your vet practice to connect. It's free for them, and we write the message for you.</p>
-        <a class="btn" href="ask/">Ask your vet</a>
-      </div>
-    </div>
-  </section>
 </main>
 
 <footer>
   <div class="wrap row">
     <span>One Health Signals</span>
-    <span>Piloting with drug-safety teams and independent clinics.</span>
+    <span><a href="how/">How it works</a> · <a href="privacy/">Privacy</a> · <a href="ask/">Ask your vet</a></span>
   </div>
 </footer>
 <script>

@@ -102,28 +102,18 @@ async function staticApi(path, opts = {}) {
   if (/^(app|link|me|dev)\//.test(p)) return OA_OFFLINE.route(p, q, opts, getJSON);
   throw new Error(`No static data for ${p}`);
 }
-if (STATIC_BASE) {
-  const bar = document.createElement("div");
-  bar.className = "static-bar";
-  bar.innerHTML = `<a href="../">← One Health Signals</a>
-    <span><a href="../owners/">Animal medicine lookup</a> · <button class="linkish" id="reset-reviews">Reset demo</button></span>`;
-  document.body.prepend(bar);
-  $("#reset-reviews").addEventListener("click", () => {
-    localReviews = {}; saveLocal();
-    OA_OFFLINE.reset();
-    try { for (const k of ["onehealth-owner-session", "onehealth-owner-accounts", "onehealth-org", "onehealth-demo-pet", ROLE_KEY]) localStorage.removeItem(k); } catch { /* private mode */ }
-    location.hash = "#signin";
-    location.reload();
-  });
-}
+/* where the public site lives: next to the app on GitHub Pages, under /site/ on our server */
+const HOME = STATIC_BASE ? "../" : "/site/";
+const LOGIN = HOME + "login/";
 
 /* ---------- tabs ---------- */
 const loaded = {};
 document.querySelectorAll(".tabs button").forEach((b) =>
   b.addEventListener("click", () => showTab(b.dataset.tab)));
 const ROLE = currentRole();
+if (!ROLE) location.replace(LOGIN);
 function showTab(name) {
-  if (ROLE && name !== "signin" && !ROLE.tabs.includes(name)) name = ROLE.start;
+  if (ROLE && !ROLE.tabs.includes(name)) name = ROLE.start;
   document.querySelectorAll(".tabs button").forEach((b) =>
     b.setAttribute("aria-selected", String(b.dataset.tab === name)));
   document.querySelectorAll(".tab").forEach((t) =>
@@ -131,8 +121,7 @@ function showTab(name) {
   if (!loaded[name]) {
     loaded[name] = true;
     ({ overview, privacy, review, sponsor, ownerapp: startOwnerApp,
-       org: () => orgView({ api, $, esc, fmt, section: ROLE?.section }),
-       signin: () => signInView({ $, esc, onPick: pickRole }) })[name]();
+       org: () => orgView({ api, $, esc, fmt, section: ROLE?.section }) })[name]();
   }
   history.replaceState(null, "", `#${name}`);
 }
@@ -142,31 +131,29 @@ async function startOwnerApp() {
     $("#oa-screen").innerHTML = `<p class="meta">Signing in…</p>`;
     demo = await demoOwnerSignIn(api, ROLE.demo);
   }
-  ownerApp({ api, $, esc, demo });
+  ownerApp({ api, $, esc, demo, onSignOut: ROLE?.demo ? logOut : null });
 }
-function pickRole(r) {
-  lsPut(ROLE_KEY, r.id);
-  if (r.demo) { try { localStorage.removeItem("onehealth-owner-session"); } catch { /* private mode */ } }
-  location.hash = `#${r.start}`;
-  location.reload();
+function logOut() {
+  lsPut(ROLE_KEY, null);
+  try { localStorage.removeItem("onehealth-owner-session"); } catch { /* private mode */ }
+  location.href = HOME;
 }
-/* who is signed in: tabs they can use, and a bar to switch */
-(function roleBar() {
-  const bar = document.createElement("div");
-  bar.className = "role-bar";
-  if (ROLE) {
-    document.querySelectorAll(".tabs button").forEach((b) => { b.hidden = !ROLE.tabs.includes(b.dataset.tab); });
-    if (ROLE.tabs.length === 1) $(".tabs").hidden = true;
-    bar.innerHTML = `<span class="rb-ic">${icon(ROLE.icon)}</span><span><b>${esc(ROLE.who)}</b> · ${esc(ROLE.title)} · <span class="meta">${esc(ROLE.where)}</span></span>
-      <button class="linkish" id="switch-user">Switch user</button>`;
-  } else {
-    bar.innerHTML = `<span class="meta">Viewing everything.</span> <button class="linkish" id="switch-user">Sign in as a demo user</button>`;
-  }
-  $("header.top").after(bar);
-  $("#switch-user").addEventListener("click", () => {
-    lsPut(ROLE_KEY, null);
-    location.hash = "#signin"; location.reload();
+/* the signed-in account: only its own sections, its name, and Log out */
+(function account() {
+  $("#home-link").href = HOME;
+  if (!ROLE) return;
+  document.title = `${ROLE.who} · One Health Signals`;
+  document.body.classList.add(`as-${ROLE.id}`);
+  if (ROLE.demo) document.body.classList.add("solo");
+  document.querySelectorAll(".tabs button").forEach((b) => {
+    b.hidden = !ROLE.tabs.includes(b.dataset.tab);
+    if (b.dataset.tab === "ownerapp" && ROLE.demo) b.textContent = "My pets";
   });
+  if (ROLE.tabs.length === 1) $(".tabs").hidden = true;
+  $("#me").innerHTML = `<span class="me-ic">${icon(ROLE.icon)}</span>
+    <span class="me-who"><b>${esc(ROLE.who)}</b><small>${esc(ROLE.title)} · ${esc(ROLE.where)}</small></span>
+    <button class="btn ghost small" id="logout">Log out</button>`;
+  $("#logout").addEventListener("click", logOut);
 })();
 
 /* ---------- tooltip ---------- */
@@ -528,8 +515,8 @@ async function loadCases(product, event) {
 
 document.addEventListener("owner-report", () => { loaded.sponsor = false; if (loaded.review) loadQueue(); });
 
-const TABS = ["overview", "privacy", "review", "sponsor", "ownerapp", "org", "signin"];
-showTab(TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : ROLE ? ROLE.start : "overview");
+const TABS = ["overview", "privacy", "review", "sponsor", "ownerapp", "org"];
+if (ROLE) showTab(TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : ROLE.start);
 addEventListener("hashchange", () => {
   const t = location.hash.slice(1);
   if (TABS.includes(t)) showTab(t);

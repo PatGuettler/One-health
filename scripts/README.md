@@ -29,3 +29,11 @@ python3 scripts/build_product_data.py path/to/animal.zip path/to/ppls.jsonl  # w
 ```
 
 Official notices (FDA isoxazoline communication, Librela letter, EPA Seresto review and OIG report, EPA spot-on evaluation) are listed by hand in `NOTICES` in `build_product_data.py`. Add new ones there.
+
+# Rebuilding the vet practice directory (`site/ask/vets.json`)
+
+"Ask your vet" searches real US practices as you type: every place tagged as a vet in OpenStreetMap (about 9,000), with the town and state filled in from the US Census list of places. The commands are at the top of `build_vet_directory.py`. The page credits OpenStreetMap, as its licence requires.
+
+# Animal types and breeds
+
+`build_fda_owner_data.py` maps every animal type in the FDA reports (about 100) to a group, and prints any it doesn't know. Each group's file lists its animal types and every breed reported for them, which the Symptoms page uses for its animal and breed pickers.

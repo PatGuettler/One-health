@@ -48,21 +48,29 @@ SPECIES = [  # id, label, plural, FDA species values, words owners use
     ("cat", "Cat", "cats", {"Cat"}, ["cat", "cats", "kitten", "kittens", "kitty"]),
     ("horse", "Horse", "horses", {"Horse", "Donkey", "Mule", "Other Equids"},
      ["horse", "horses", "pony", "foal", "mare", "gelding", "stallion", "donkey", "mule"]),
-    ("cattle", "Cattle", "cattle", {"Cattle", "Buffalo"},
+    ("cattle", "Cattle", "cattle", {"Cattle", "Buffalo", "Bison", "Other Bovine"},
      ["cow", "cows", "cattle", "calf", "calves", "heifer", "steer", "bull", "dairy"]),
-    ("pig", "Pig", "pigs", {"Pig"}, ["pig", "pigs", "piglet", "hog", "sow", "swine"]),
+    ("pig", "Pig", "pigs", {"Pig", "Other Porcine"}, ["pig", "pigs", "piglet", "hog", "sow", "swine"]),
     ("sheep-goat", "Sheep & goat", "sheep and goats", {"Sheep", "Goat"}, ["sheep", "lamb", "ewe", "goat", "goats", "kid"]),
-    ("poultry", "Poultry", "poultry", {"Chicken", "Turkey", "Quail", "Duck"}, ["chicken", "chickens", "hen", "hens", "turkey", "duck", "poultry"]),
+    ("poultry", "Poultry", "poultry", {"Chicken", "Turkey", "Quail", "Duck", "Goose", "Pheasant", "Partridge", "Ostrich"},
+     ["chicken", "chickens", "hen", "hens", "turkey", "duck", "goose", "quail", "pheasant", "poultry"]),
     ("rabbit", "Rabbit", "rabbits", {"Rabbit"}, ["rabbit", "rabbits", "bunny"]),
     ("ferret", "Ferret", "ferrets", {"Ferret"}, ["ferret", "ferrets"]),
-    ("small-pet", "Small pet", "small pets", {"Guinea Pig", "Rat", "Mouse", "Other Rodents", "Hamster", "Gerbil", "Chinchilla"},
-     ["guinea pig", "rat", "mouse", "hamster", "gerbil", "chinchilla"]),
-    ("bird", "Pet bird", "pet birds", {"Other Birds", "Parrot", "Cockatiel", "Budgerigar", "Canary"},
-     ["bird", "parrot", "cockatiel", "budgie", "parakeet", "canary"]),
-    ("fish", "Fish", "fish", {"Fish"}, ["fish", "koi", "goldfish"]),
-    ("reptile", "Reptile & amphibian", "reptiles and amphibians", {"Turtle", "Snake", "Other Reptiles", "Frog", "Lizard", "Tortoise"},
-     ["turtle", "tortoise", "snake", "lizard", "gecko", "frog", "reptile"]),
-    ("camelid", "Alpaca & llama", "alpacas and llamas", {"Alpaca", "Llama", "Camel"}, ["alpaca", "llama", "camel"]),
+    ("small-pet", "Small pet", "small pets", {"Guinea Pig", "Rat", "Mouse", "Other Rodents", "Hamster", "Gerbil", "Chinchilla", "Hedgehog", "Dormouse"},
+     ["guinea pig", "rat", "mouse", "hamster", "gerbil", "chinchilla", "hedgehog"]),
+    ("bird", "Pet bird", "pet birds", {"Other Birds", "Parrot", "Cockatiel", "Budgerigar", "Canary", "Macaw", "Parakeet", "Pigeon", "Turtle dove"},
+     ["bird", "parrot", "cockatiel", "budgie", "parakeet", "canary", "macaw", "pigeon"]),
+    ("fish", "Fish & aquatic", "fish and aquatic animals", {"Fish", "Crustacea", "Cephalopoda"}, ["fish", "koi", "goldfish", "shrimp"]),
+    ("reptile", "Reptile & amphibian", "reptiles and amphibians", {"Turtle", "Snake", "Other Reptiles", "Frog", "Lizard", "Tortoise", "Iguana", "Other Amphibians"},
+     ["turtle", "tortoise", "snake", "lizard", "gecko", "iguana", "frog", "reptile"]),
+    ("camelid", "Alpaca & llama", "alpacas and llamas", {"Alpaca", "Llama", "Camel", "Other Camelids"}, ["alpaca", "llama", "camel"]),
+    ("wild", "Wildlife & zoo", "wild and zoo animals",
+     {"Tiger", "Lion", "Cougar", "Bobcat", "Lynx", "Jaguar", "Leopard", "Bear", "Panda", "Fox", "Deer", "Other Deer",
+      "White tailed deer", "Red Deer", "Moose", "Reindeer", "Other Cervids", "Monkey", "Primate", "Chimpanzee",
+      "Prosimian", "Marsupial", "Raccoon", "Skunk", "Beaver", "Squirrel", "Bat", "Whale", "Other marine mammal",
+      "Other Mustelids", "Eagle", "Owl", "Crow", "Starling"},
+     ["deer", "monkey", "tiger", "lion", "bear", "fox", "raccoon", "zoo", "wildlife", "wild animal"]),
+    ("other", "Other animals", "other animals", {"Other", "Other Mammals", "Spider"}, []),
     ("human", "People exposed", "people exposed to animal medicines", {"Human"},
      ["i ", "me", "myself", "my hand", "my skin", "my eye", "human", "person", "child", "my son", "my daughter"]),
 ]
@@ -325,6 +333,16 @@ RENAME = {"Continental Toy Spaniel Papillon": "Papillon", "Hungarian Short-haire
           "Bernese Mountain": "Bernese Mountain Dog", "Arab": "Arabian"}
 
 
+ANIMAL_NAMES = {"Other Canids": "Other dog family", "Other Equids": "Other horse family", "White tailed deer": "White-tailed deer",
+                "Other marine mammal": "Other marine mammals", "Budgerigar": "Budgie", "Crustacea": "Shrimp & crabs",
+                "Cephalopoda": "Octopus & squid", "Prosimian": "Lemur & other prosimians", "Other Mustelids": "Other weasel family"}
+
+
+def animal_label(v: str) -> str:
+    v = ANIMAL_NAMES.get(v, v)
+    return v[:6] + v[6:].lower() if v.startswith("Other ") else v
+
+
 def breed_name(raw) -> str | None:
     if not isinstance(raw, str) or not raw.strip():
         return None
@@ -393,6 +411,7 @@ def build() -> dict:
     term_label: dict[str, str] = {}
     term_groups: dict[str, list[str]] = {}
     med_species = defaultdict(Counter)
+    animal_n, animal_breeds = Counter(), defaultdict(Counter)   # by FDA species value
     t0 = time.time()
     for k, line in enumerate(gzip.open(BULK / "reports.jsonl.gz", "rt")):
         r = json.loads(line)
@@ -410,6 +429,10 @@ def build() -> dict:
         signs = terms | groups
         meds = med_names([i for d in (r.get("d") or []) for i in (d.get("i") or [])])
         breeds = {b for b in (breed_name(x) for x in (r.get("br") or [])) if b}
+        if r.get("s"):
+            animal_n[r["s"]] += 1
+            for b in breeds:
+                animal_breeds[r["s"]][b] += 1
         year = (r.get("date") or "")[:4]
         oc = outcome_of(r.get("o") or [])
         rep = r.get("rep") or "Unknown"
@@ -557,13 +580,22 @@ def build() -> dict:
         data = {"id": sid, "label": label, "plural": plural, "reports": N,
                 "outcomes": outcome_row(lambda k: A.out[k], N), "years": YEARS,
                 "signs": signs_out, "pairs": pairs_out, "meds": meds_out,
-                "has_breeds": bool(A.breed)}
+                "has_breeds": bool(A.breed),
+                # every animal type in this group, and every breed reported for it
+                "animals": [{"name": animal_label(v), "reports": animal_n[v],
+                             "breeds": sorted(animal_breeds[v].items(), key=lambda x: (-x[1], x[0]))}
+                            for v in sorted(_vals or (), key=lambda v: -animal_n[v]) if animal_n[v]]}
         (OUT / f"{sid}.json").write_text(json.dumps(data, separators=(",", ":")))
         index["species"].append({"id": sid, "label": label, "plural": plural, "reports": N, "words": words,
-                                 "meds": len(meds_out), "signs": len(signs_out)})
+                                 "meds": len(meds_out), "signs": len(signs_out),
+                                 "animals": [[animal_label(v), animal_n[v]] for v in sorted(_vals or (), key=lambda v: -animal_n[v])
+                                             if animal_n[v]]})
         print(f"  {sid}: {N:,} reports, {len(meds_out)} medicines, {len(signs_out)} signs, "
               f"{(OUT / f'{sid}.json').stat().st_size // 1024} KB", file=sys.stderr)
 
+    unmapped = {v: n for v, n in animal_n.items() if v not in SP_OF}
+    if unmapped:
+        print(f"  animal types not in any group: {unmapped}", file=sys.stderr)
     (OUT / "index.json").write_text(json.dumps(index, separators=(",", ":")))
     return index
 

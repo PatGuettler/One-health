@@ -201,7 +201,7 @@ async function demoOwnerSignIn(api, kind) {
   return { token, lastMsg: c.id, label: kind === "caregiver" ? `${s.name} (sitter)` : `${s.name} (owner)` };
 }
 
-function ownerApp({ api, $, esc, demo }) {
+function ownerApp({ api, $, esc, demo, onSignOut }) {
   const TOKEN_KEY = "onehealth-owner-session";
   const ACCOUNTS_KEY = "onehealth-owner-accounts";
   const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "null") ?? d; } catch { return d; } };
@@ -235,7 +235,7 @@ function ownerApp({ api, $, esc, demo }) {
       screen.innerHTML = `<p class="err">${esc(errText(e))}</p><button class="text-btn" data-go="animals">Back</button>`;
     }
   }
-  function signOut() { token = null; put(TOKEN_KEY, null); go({ screen: "start" }); }
+  function signOut() { token = null; put(TOKEN_KEY, null); if (onSignOut) return onSignOut(); go({ screen: "start" }); }
 
   const SCREENS = {
     async start() {

@@ -4,16 +4,105 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sign In</title>
-<meta http-equiv="refresh" content="0; url=../app/#signin">
+<meta name="description" content="Sign in to One Health Signals.">
 <style>
-  :root { --bg: #fff; --text: #17191c; --accent: #1b64be; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #121416; --text: #eef0f2; --accent: #6aabf1; } }
-  :root[data-theme="dark"] { --bg: #121416; --text: #eef0f2; --accent: #6aabf1; }
-  body { background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, sans-serif; padding: 40px 16px; }
-  a { color: var(--accent); }
+  :root {
+    color-scheme: light;
+    --bg: #f5f6f8; --card: #ffffff; --soft: #f5f6f8; --line: #e3e6ea;
+    --text: #17191c; --muted: #5b636e; --accent: #1b64be; --on-accent: #ffffff; --a-soft: #e8f0fb; --bad: #c62f30;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #121416; --card: #1b1e22; --soft: #22262b; --line: #2c3036;
+      --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e; --a-soft: #172538; --bad: #f07172;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #121416; --card: #1b1e22; --soft: #22262b; --line: #2c3036;
+    --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e; --a-soft: #172538; --bad: #f07172;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: grid; place-items: start center; padding: 40px 16px; }
+  .box { width: 100%; max-width: 440px; }
+  .mark { display: block; text-align: center; font-weight: 700; font-size: 1.15rem; color: var(--text); text-decoration: none; margin-bottom: 20px; }
+  .mark span { color: var(--accent); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+  h1 { font-size: 1.4rem; margin: 0 0 18px; }
+  label { display: grid; gap: 4px; font-size: .9rem; color: var(--muted); margin-bottom: 12px; }
+  input { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; width: 100%; }
+  .go { width: 100%; margin-top: 6px; padding: 12px; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent);
+    font: inherit; font-weight: 600; cursor: pointer; }
+  .err { color: var(--bad); font-size: .9rem; margin: 10px 0 0; min-height: 1.2em; }
+  input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 28px 0 10px; }
+  .accts { display: grid; gap: 8px; }
+  .acct { display: grid; grid-template-columns: 40px 1fr; gap: 0 12px; align-items: center; text-align: left; width: 100%;
+    font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+  .acct:hover { border-color: var(--accent); }
+  .acct .ic { grid-row: span 2; width: 40px; height: 40px; border-radius: 50%; background: var(--a-soft); color: var(--accent); display: grid; place-items: center; }
+  .acct .ic svg { width: 21px; height: 21px; }
+  .acct b { font-weight: 600; }
+  .acct small { color: var(--muted); font-size: .84rem; overflow-wrap: anywhere; }
+  .foot { text-align: center; margin-top: 22px; font-size: .88rem; color: var(--muted); }
+  .foot a, .linkish { color: var(--muted); }
+  .linkish { background: none; border: 0; font: inherit; cursor: pointer; text-decoration: underline; padding: 0; }
 </style>
 </head>
-<body><p>Opening sign-in… <a href="../app/#signin">Continue</a></p>
-<script>location.replace("../app/#signin");</script>
+<body>
+<main class="box">
+  <a class="mark" href="../">One Health <span>Signals</span></a>
+  <div class="card">
+    <h1>Sign in</h1>
+    <form id="f" novalidate>
+      <label>Email <input name="email" type="email" autocomplete="username" required></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password"></label>
+      <button class="go">Sign in</button>
+      <p class="err" id="err" role="alert"></p>
+    </form>
+  </div>
+
+  <h2>Mock accounts</h2>
+  <div class="accts" id="accts"></div>
+
+  <p class="foot"><a href="../">Back to home</a> · <button class="linkish" id="reset" type="button">Reset mock data</button></p>
+</main>
+<script src="../app/static/org.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // the app is next to this page on GitHub Pages, and at the root on our server
+  const APP = location.pathname.startsWith("/site/") ? "/" : "../app/";
+
+  function signIn(r) {
+    try {
+      localStorage.setItem(ROLE_KEY, JSON.stringify(r.id));
+      localStorage.removeItem("onehealth-owner-session");
+    } catch { /* private mode: the app will send you back here */ }
+    location.href = `${APP}#${r.start}`;
+  }
+
+  $("accts").innerHTML = ROLES.map((r) => `<button class="acct" data-id="${r.id}">
+      <span class="ic">${icon(r.icon)}</span><b>${esc(r.who)}</b>
+      <small>${esc(r.title)} · ${esc(r.where)}<br>${esc(r.email)}</small></button>`).join("");
+  $("accts").onclick = (e) => { const b = e.target.closest("[data-id]"); if (b) signIn(ROLES.find((r) => r.id === b.dataset.id)); };
+
+  $("f").onsubmit = (e) => {
+    e.preventDefault();
+    const email = e.target.email.value.trim().toLowerCase();
+    const r = ROLES.find((x) => x.email === email);
+    if (r) return signIn(r);
+    $("err").textContent = email ? "No account with that email. Pick a mock account below." : "Enter your email, or pick a mock account below.";
+  };
+
+  $("reset").onclick = () => {
+    try { for (const k of Object.keys(localStorage)) if (k.startsWith("onehealth-")) localStorage.removeItem(k); } catch { /* private mode */ }
+    $("reset").textContent = "Mock data reset";
+  };
+})();
+</script>
 </body>
 </html>

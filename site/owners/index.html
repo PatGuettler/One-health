@@ -47,6 +47,10 @@
   input, select, button { font: inherit; color: var(--text); }
   input[type="search"] { flex: 1 1 340px; min-width: 0; padding: 12px 14px; font-size: 1.05rem; border-radius: 10px;
     border: 1px solid var(--line); background: var(--bg); }
+  .pick { display: flex; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; }
+  .pick label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; color: var(--muted); flex: 1 1 240px; }
+  .pick select, .pick input { font: inherit; font-size: 1rem; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--text); width: 100%; min-width: 0; }
   label.breed { display: flex; flex-direction: column; font-size: .8rem; color: var(--muted); gap: 2px; flex: 0 1 220px; }
   label.breed select { padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); }
   button.go { padding: 12px 20px; border-radius: 10px; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 600; cursor: pointer; }
@@ -106,19 +110,21 @@
 <div class="wrap">
   <header class="top">
     <a class="mark" href="../"><span>◎</span> One Health Signals</a>
-    <nav><a class="link" href="../how/">How it works</a> &nbsp;·&nbsp; <a class="link" href="../products/">Product safety</a> &nbsp;·&nbsp; <a class="link" href="../ask/">Ask your vet</a> &nbsp;·&nbsp; <a class="link" href="../vets/">For vets</a> &nbsp;·&nbsp; <a class="link" href="../privacy/">Privacy</a> &nbsp;·&nbsp; <a class="link" href="../login/">Sign in</a></nav>
+    <nav><a class="link" href="../products/">Product safety</a> &nbsp;·&nbsp; <a class="link" href="./" aria-current="page">Symptoms</a> &nbsp;·&nbsp; <a class="link" href="../vets/">For vets</a> &nbsp;·&nbsp; <a class="link" href="../login/">Sign in</a></nav>
   </header>
 
   <main>
     <h1>Is this happening to other animals?</h1>
     <p class="lede">Search a medicine or describe what you’re seeing. Not a diagnosis.</p>
 
-    <div class="species" id="species" role="group" aria-label="Animal"></div>
+    <div class="pick">
+      <label>Animal <select id="animal"></select></label>
+      <label class="breed" id="breed-wrap">Breed (optional) <input id="breed" list="breeds" placeholder="Any breed, type to search" autocomplete="off"><datalist id="breeds"></datalist></label>
+    </div>
     <form id="f" autocomplete="off">
       <label for="q" class="sr-only">Medicine or symptoms</label>
       <input id="q" type="search" placeholder="e.g. my cat is vomiting after Revolution" list="names">
       <datalist id="names"></datalist>
-      <label class="breed" id="breed-wrap">Breed (optional)<select id="breed"><option value="">Any breed</option></select></label>
       <button class="go">Search</button>
     </form>
     <div class="examples" id="examples"></div>
@@ -145,6 +151,8 @@
       Don’t stop or change a prescribed medicine without talking to your vet. If you think an animal ate something toxic, call your vet or an animal poison control line now.</p>
   </footer>
 </div>
+
+<footer class="sitefoot" style="max-width:960px;margin:48px auto 0;padding:20px 16px 40px;border-top:1px solid var(--line);color:var(--muted);font-size:.88rem;display:flex;gap:6px 16px;flex-wrap:wrap"><a style="color:inherit" href="../how/">How it works</a><a style="color:inherit" href="../privacy/">Privacy</a><a style="color:inherit" href="../ask/">Ask your vet</a><a style="color:inherit" href="../vets/">For vets</a></footer>
 <script src="owners.js"></script>
 </body>
 </html>

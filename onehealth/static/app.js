@@ -48,6 +48,12 @@ async function staticApi(path, opts = {}) {
       (b.case_id >= 900000) - (a.case_id >= 900000) ||
       CONF_RANK[a.confidence] - CONF_RANK[b.confidence] || a.case_id - b.case_id);
   }
+  if ((m = p.match(/^clinics\/([\w-]+)\/patients$/))) return getJSON(`patients/${m[1]}.json`);
+  if ((m = p.match(/^clinics\/([\w-]+)\/patients\/([\w-]+)$/))) {
+    const c = (await getJSON(`chart/${m[1]}/${[...m[2]].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 8}.json`))[m[2]];
+    if (!c) throw new Error("No such patient");
+    return { ...c, flagged: c.flagged.map(withLocal) };
+  }
   if (p === "review/reasons") return getJSON("reasons.json");
   if ((m = p.match(/^episodes\/([\w-]+)\/review$/))) {
     const body = JSON.parse(opts.body || "{}");
@@ -120,7 +126,8 @@ function showTab(name) {
     t.classList.toggle("active", t.id === `tab-${name}`));
   if (!loaded[name]) {
     loaded[name] = true;
-    ({ overview, privacy, review, sponsor, ownerapp: startOwnerApp,
+    ({ overview, privacy, review, sponsor, patients, ownerapp: startOwnerApp,
+       products: () => embed("products", "products/"), symptoms: () => embed("symptoms", symptomsUrl()),
        org: () => orgView({ api, $, esc, fmt, section: ROLE?.section }) })[name]();
   }
   history.replaceState(null, "", `#${name}`);
@@ -132,6 +139,21 @@ async function startOwnerApp() {
     demo = await demoOwnerSignIn(api, ROLE.demo);
   }
   ownerApp({ api, $, esc, demo, onSignOut: ROLE?.demo ? logOut : null });
+}
+/* the public product and symptom searches, shown inside the app for signed-in owners */
+function embed(tab, path) {
+  const fr = $(`#tab-${tab} iframe`);
+  fr.src = HOME + path;
+  const fit = () => { try { fr.style.height = fr.contentDocument.documentElement.scrollHeight + "px"; } catch { /* other origin */ } };
+  fr.addEventListener("load", () => {
+    fit();
+    try { new ResizeObserver(fit).observe(fr.contentDocument.body); } catch { setInterval(fit, 800); }
+  });
+}
+function symptomsUrl() {
+  const pet = lsGet("onehealth-demo-pet", null);
+  const sp = { canine: "dog", feline: "cat", equine: "horse" }[String(pet?.species || "").toLowerCase()];
+  return "owners/" + (sp ? `?animal=${sp}` : "");
 }
 function logOut() {
   lsPut(ROLE_KEY, null);
@@ -147,7 +169,7 @@ function logOut() {
   if (ROLE.demo) document.body.classList.add("solo");
   document.querySelectorAll(".tabs button").forEach((b) => {
     b.hidden = !ROLE.tabs.includes(b.dataset.tab);
-    if (b.dataset.tab === "ownerapp" && ROLE.demo) b.textContent = "My pets";
+    if (b.dataset.tab === "ownerapp" && ROLE.demo) b.textContent = ROLE.demo === "owner" ? "My pets" : "Pets I care for";
   });
   if (ROLE.tabs.length === 1) $(".tabs").hidden = true;
   $("#me").innerHTML = `<span class="me-ic">${icon(ROLE.icon)}</span>
@@ -218,13 +240,107 @@ async function privacy() {
   }).join("");
 }
 
+/* ---------- patients & clients: search the clinic's own records ---------- */
+let PT = [], ptCur = null;
+const age = (born) => {
+  if (!born) return "";
+  const y = (Date.now() - new Date(born)) / 3.156e10;
+  return y < 1 ? `${Math.max(1, Math.round(y * 12))} mo` : `${Math.floor(y)} yr`;
+};
+const digits = (s) => String(s || "").replace(/\D/g, "");
+async function patients() {
+  const clinics = await api("/api/clinics");
+  const sel = $("#pt-clinic");
+  sel.innerHTML = clinics.filter((c) => !ROLE?.clinic || c.clinic_id === ROLE.clinic)
+    .map((c) => `<option value="${esc(c.clinic_id)}">${esc(c.name)}</option>`).join("");
+  $("#pt-clinic-wrap").hidden = sel.options.length < 2;
+  const load = async () => {
+    $("#pt-list").innerHTML = `<p class="meta">Loading…</p>`; $("#pt-chart").innerHTML = "";
+    PT = (await api(`/api/clinics/${encodeURIComponent(sel.value)}/patients`)).map((p) => ({
+      ...p, hay: ` ${[p.name, p.owner, p.email, p.id, p.chip, p.breed, p.species].join(" ")} `.toLowerCase(), tel: digits(p.phone) }));
+    findPatients();
+  };
+  sel.addEventListener("change", load);
+  $("#pt-q").addEventListener("input", () => findPatients());
+  $("#pt-list").addEventListener("click", (e) => { const b = e.target.closest("[data-pid]"); if (b) openChart(b.dataset.pid); });
+  $("#pt-chart").addEventListener("click", (e) => {
+    if (e.target.closest("[data-back]")) { document.body.classList.remove("pt-open"); ptCur = null; findPatients(); }
+    if (e.target.closest("[data-to-review]")) showTab("review");
+  });
+  await load();
+  $("#pt-q").focus();
+}
+function findPatients() {
+  const q = $("#pt-q").value.trim().toLowerCase();
+  const words = q.split(/\s+/).filter(Boolean);
+  let r = PT.filter((p) => words.every((w) => p.hay.includes(" " + w) || p.hay.includes(w) && w.length > 2
+    || (digits(w).length >= 3 && p.tel.includes(digits(w)))));
+  if (!words.length) r = [...r].sort((a, b) => b.to_review - a.to_review || String(b.last_visit).localeCompare(String(a.last_visit)));
+  else r.sort((a, b) => (b.name.toLowerCase().startsWith(words[0]) - a.name.toLowerCase().startsWith(words[0])) || a.name.localeCompare(b.name));
+  const shown = r.slice(0, 60);
+  $("#pt-count").textContent = words.length ? `${fmt(r.length)} match${r.length === 1 ? "" : "es"}${r.length > 60 ? ", showing 60" : ""}`
+    : `${fmt(PT.length)} patients. Animals waiting for review first.`;
+  const hl = (t) => !words.length ? esc(t) : esc(t).replace(new RegExp(`(${words.map((w) => w.replace(/[^\w@.]/g, "").replace(/\./g, "\\.")).filter(Boolean).join("|")})`, "gi"), "<mark>$1</mark>");
+  $("#pt-list").innerHTML = shown.length ? shown.map((p) => `<button class="pt-row${p.id === ptCur ? " on" : ""}" data-pid="${esc(p.id)}" role="option" aria-selected="${p.id === ptCur}">
+      <span class="pt-name">${hl(p.name)} <small>${esc([p.species, p.breed].filter(Boolean).join(" · "))}</small></span>
+      <span class="pt-owner">${hl(p.owner)} · ${hl(p.phone)}</span>
+      <span class="pt-meta">${hl(p.id)}${p.last_visit ? ` · last seen ${esc(p.last_visit)}` : ""}</span>
+      ${p.to_review ? `<span class="pt-flag">${p.to_review} to review</span>` : ""}</button>`).join("")
+    : `<p class="meta">No pet or client matches “${esc(q)}”.</p>`;
+}
+async function openChart(pid) {
+  ptCur = pid;
+  document.querySelectorAll(".pt-row").forEach((b) => b.classList.toggle("on", b.dataset.pid === pid));
+  document.body.classList.add("pt-open");
+  const box = $("#pt-chart");
+  box.innerHTML = `<p class="meta">Opening…</p>`;
+  const c = await api(`/api/clinics/${encodeURIComponent($("#pt-clinic").value)}/patients/${encodeURIComponent(pid)}`);
+  const open = c.flagged.filter((f) => f.status === "suspected");
+  const STATUS = { suspected: "To review", confirmed: "Reported", dismissed: "Not related" };
+  const w = c.vitals.weight_kg, t = c.vitals.temp_c;
+  box.innerHTML = `<button class="linkish pt-back" data-back>‹ All patients</button>
+    <div class="pt-head">
+      <div><h2>${esc(c.name)}</h2>
+        <p class="meta">${esc([c.species, c.breed, c.sex, c.born && `${age(c.born)} (born ${c.born})`].filter(Boolean).join(" · "))}</p>
+        <p class="meta">${esc(c.id)}${c.chip ? ` · Microchip ${esc(c.chip)}` : ""}</p></div>
+      ${open.length ? (() => { const n = new Set(open.map((f) => f.episode)).size; return `<button class="btn primary" data-to-review>${n} case${n === 1 ? "" : "s"} to review →</button>`; })() : ""}
+    </div>
+    <div class="pt-cards">
+      <div class="pt-card"><h3>Client</h3><b>${esc(c.client.name)}</b>
+        <a href="tel:${esc(digits(c.client.phone))}">${esc(c.client.phone)}</a>
+        <a href="mailto:${esc(c.client.email)}">${esc(c.client.email)}</a><span class="meta">${esc(c.client.address)}</span></div>
+      <div class="pt-card"><h3>Latest vitals</h3>
+        ${w ? `<span>Weight <b>${esc(w.value)} kg</b> <small class="meta">${esc(w.date)}</small></span>` : ""}
+        ${t ? `<span>Temperature <b>${esc(t.value)} °C</b> <small class="meta">${esc(t.date)}</small></span>` : ""}
+        ${!w && !t ? `<span class="meta">None recorded</span>` : ""}</div>
+      <div class="pt-card"><h3>Owner app</h3>${c.linked.length ? c.linked.map((l) =>
+          `<span><b>${esc(l.role[0].toUpperCase() + l.role.slice(1))}</b> · ${esc(l.contact)}</span>`).join("")
+        : `<span class="meta">No one linked yet</span>`}</div>
+    </div>
+    <h3>Medicines</h3>
+    ${c.medicines.length ? `<table class="pt-table"><tr><th>Medicine</th><th>Lot</th><th>Given</th></tr>${c.medicines.map((m) =>
+      `<tr><td>${esc(m.product)}</td><td>${esc(m.lot || "")}</td><td>${esc(m.date)}</td></tr>`).join("")}</table>` : `<p class="meta">None on record.</p>`}
+    <h3>Possible reactions</h3>
+    ${c.flagged.length ? `<table class="pt-table"><tr><th>Reaction</th><th>Medicine</th><th>Date</th><th></th></tr>${c.flagged.map((f) =>
+      `<tr><td>${esc(f.event)}</td><td>${esc(f.product)}</td><td>${esc(f.date || "")}</td><td><span class="pt-st st-${esc(f.status)}">${STATUS[f.status] || esc(f.status)}</span></td></tr>`).join("")}</table>`
+      : `<p class="meta">Nothing flagged.</p>`}
+    ${c.labs_out_of_range.length ? `<h3>Labs out of range</h3><table class="pt-table"><tr><th>Test</th><th>Result</th><th>Range</th><th>Date</th></tr>${c.labs_out_of_range.map((l) =>
+      `<tr><td>${esc(l.test)}</td><td><b class="lab-${l.flag}">${esc(l.value)} ${esc(l.unit)} ${l.flag === "high" ? "↑" : "↓"}</b></td><td>${esc(l.range)}</td><td>${esc(l.date)}</td></tr>`).join("")}</table>` : ""}
+    <h3>Visits</h3>
+    ${c.visits.map((v, i) => `<details class="pt-visit" ${i === 0 ? "open" : ""}><summary>${esc(v.date)}</summary><pre>${esc(v.note)}</pre></details>`).join("") || `<p class="meta">No visits.</p>`}
+    ${c.notes.length ? `<h3>Other records</h3>${c.notes.map((n) => `<p class="pt-note"><span class="meta">${esc(n.date)} · ${esc(n.kind)}</span><br>${esc(n.text)}</p>`).join("")}` : ""}`;
+  if (matchMedia("(max-width: 900px)").matches) window.scrollTo({ top: 0 });
+}
+
 /* ---------- vet review ---------- */
 let OUTCOMES = [];
 async function review() {
   [OUTCOMES, REASONS] = await Promise.all([api("/api/outcomes"), api("/api/review/reasons")]);
   const clinics = await api("/api/clinics");
   const sel = $("#clinic-select");
-  sel.innerHTML = clinics.map((c) => `<option value="${esc(c.clinic_id)}">${esc(c.name)}</option>`).join("");
+  sel.innerHTML = clinics.filter((c) => !ROLE?.clinic || c.clinic_id === ROLE.clinic)
+    .map((c) => `<option value="${esc(c.clinic_id)}">${esc(c.name)}</option>`).join("");
+  if (ROLE?.clinic) sel.closest("label").hidden = true;
   sel.addEventListener("change", loadQueue);
   loadQueue();
   loadFeedback();
@@ -515,7 +631,7 @@ async function loadCases(product, event) {
 
 document.addEventListener("owner-report", () => { loaded.sponsor = false; if (loaded.review) loadQueue(); });
 
-const TABS = ["overview", "privacy", "review", "sponsor", "ownerapp", "org"];
+const TABS = ["overview", "privacy", "review", "patients", "sponsor", "ownerapp", "products", "symptoms", "org"];
 if (ROLE) showTab(TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : ROLE.start);
 addEventListener("hashchange", () => {
   const t = location.hash.slice(1);

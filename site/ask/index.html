@@ -191,7 +191,8 @@
   let api = null;
   const form = (window.OH && window.OH.formEndpoint) || "";   // free form-to-email service on the static site
 
-  for (const k of ["product", "species", "pet_name"]) if (params.get(k)) f.elements[k].value = params.get(k);
+  for (const k of ["product", "species", "pet_name", "practice_name", "practice_city", "practice_phone", "practice_email"])
+    if (params.get(k)) f.elements[k].value = params.get(k);
   try { const s = JSON.parse(localStorage.getItem("onehealth-ask") || "{}");
     for (const [k, v] of Object.entries(s)) if (f.elements[k] && !f.elements[k].value) f.elements[k].value = v; } catch {}
 

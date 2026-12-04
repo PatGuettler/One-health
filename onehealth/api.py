@@ -21,7 +21,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import analytics, config, demand, evaluate, linked, notify, owner, review, store, synth
+from . import analytics, config, demand, evaluate, patients, linked, notify, owner, review, store, synth
 from .deid import find_spans
 from .vault import Vault
 
@@ -132,6 +132,17 @@ class ReviewIn(BaseModel):
     outcome: str | None = None
     reason: str | None = None
     comment: str | None = None
+
+
+@app.get("/api/clinics/{clinic_id}/patients")
+def clinic_patients(clinic_id: str):
+    """Every patient at the clinic with its client, for the staff search box. Clinic staff only."""
+    return _guard(patients.directory, _vault(), _db(), clinic_id)
+
+
+@app.get("/api/clinics/{clinic_id}/patients/{patient_id}")
+def clinic_patient(clinic_id: str, patient_id: str):
+    return _guard(patients.chart, _vault(), _db(), clinic_id, patient_id)
 
 
 @app.post("/api/cases/{case_id}/review")

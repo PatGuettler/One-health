@@ -16,8 +16,11 @@
     <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
     <button role="tab" data-tab="org">Organization</button>
     <button role="tab" data-tab="review">Review queue</button>
+    <button role="tab" data-tab="patients">Patients</button>
     <button role="tab" data-tab="sponsor">Safety signals</button>
     <button role="tab" data-tab="ownerapp">Owner app</button>
+    <button role="tab" data-tab="products">Product safety</button>
+    <button role="tab" data-tab="symptoms">Symptoms</button>
     <button role="tab" data-tab="privacy">Privacy</button>
   </nav>
   <div class="me" id="me"></div>
@@ -72,6 +75,23 @@
     </section>
   </section>
 
+  <!-- PATIENTS & CLIENTS (clinic staff only) -->
+  <section id="tab-patients" class="tab">
+    <div class="row-between">
+      <h2 class="pt-title">Patients &amp; clients</h2>
+      <label class="select" id="pt-clinic-wrap">Clinic <select id="pt-clinic"></select></label>
+    </div>
+    <div class="pt-searchbox">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>
+      <input id="pt-q" type="search" placeholder="Pet or client: name, phone, email, patient ID or microchip" autocomplete="off" aria-label="Search patients and clients">
+    </div>
+    <p class="meta" id="pt-count"></p>
+    <div class="pt-grid">
+      <div id="pt-list" role="listbox" aria-label="Patients"></div>
+      <div id="pt-chart" aria-live="polite"></div>
+    </div>
+  </section>
+
   <!-- SPONSOR -->
   <section id="tab-sponsor" class="tab">
     <h2>Safety signals by product</h2>
@@ -109,6 +129,10 @@
       </aside>
     </div>
   </section>
+
+  <!-- PUBLIC SEARCHES, inside the signed-in app -->
+  <section id="tab-products" class="tab"><iframe class="embed" title="Product safety search"></iframe></section>
+  <section id="tab-symptoms" class="tab"><iframe class="embed" title="Symptoms search"></iframe></section>
 
   <!-- ORGANIZATION -->
   <section id="tab-org" class="tab"><div id="org"></div></section>

@@ -202,7 +202,6 @@ async function run(pushState = true) {
     if (SP.pairs[key]) h += pairPanel(groups.slice(0, 2), SP.pairs[key], breed);
   }
   for (const s of r.signs.slice(0, 4)) h += signPanel(s, breed, r.meds);
-  if (!understood) h += browseHTML();
   if (understood || r.flags.length) h += notesPanel(r);
   $("#out").innerHTML = h;
 }
@@ -344,28 +343,8 @@ function notesPanel(r) {
       For pesticide spot-ons and collars, report to the EPA through the maker or the National Pesticide Information Center.</p></div>`;
 }
 
-function browseHTML() {
-  const meds = Object.entries(SP.meds).sort((a, b) => b[1].reports - a[1].reports).slice(0, 30);
-  const groups = SP.signs.filter((s) => !s.id.startsWith("t:") && !["dosing", "product", "no-effect"].includes(s.id))
-    .sort((a, b) => b.reports - a.reports).slice(0, 18);
-  const o = SP.outcomes;
-  return `<div class="panel">
-    <h2>${esc(spInfo(species).label === "All animals" ? "All animals" : spInfo(species).label)} <span class="sub">${fmt(SP.reports)} FDA reports</span></h2>
-    <div class="stats">
-      <div><b>${o.recovered + o.lasting}%</b><span>recovered</span></div>
-      <div><b>${o.ongoing}%</b><span>ongoing when reported</span></div>
-      <div><b>${(o.died + o.euthanised).toFixed(1)}%</b><span>died or euthanised</span></div>
-      <div><b>${o.unknown}%</b><span>outcome not given</span></div>
-    </div>
-    <h3>Medicines with the most reports</h3>
-    <div class="chips">${meds.map(([m, d]) => `<button class="chip" data-med="${esc(m)}">${esc(medLabel(m))}${brandsOf(m).length ? ` · ${esc(brandsOf(m)[0])}` : ""}</button>`).join("")}</div>
-    <h3>Most-reported problems</h3>
-    <div class="chips">${groups.map((s) => `<button class="chip" data-sign="${esc(s.id)}">${esc(signLabel(s.id))}</button>`).join("")}</div>
-  </div>`;
-}
-
 function browse() {
-  $("#out").innerHTML = browseHTML();
+  $("#out").innerHTML = "";
   const u = new URL(location.href);
   u.searchParams.delete("q"); u.searchParams.set("animal", species);
   history.replaceState(null, "", u);
@@ -395,13 +374,55 @@ function browse() {
     const [id, type] = e.target.value.split("|");
     await loadSpecies(id, type); $("#q").value.trim() ? run() : browse();
   });
-  $("#names").innerHTML = Object.values(IDX.medicines).flatMap((m) => [m.label, ...m.brands])
-    .concat(IDX.groups.map((g) => g.label)).map((n) => `<option value="${esc(n)}">`).join("");
-  const ex = ["my dog is vomiting and not drinking", "Librela", "my cat is itchy after Revolution", "horse colic after ivermectin",
-    "Apoquel", "cow down after injection", "Bravecto"];
-  $("#examples").innerHTML = ex.map((e) => `<button type="button" class="chip">${esc(e)}</button>`).join("");
-  $("#examples").onclick = (e) => { const b = e.target.closest("button"); if (b) { $("#q").value = b.textContent; run(); } };
-  $("#f").onsubmit = (e) => { e.preventDefault(); run(); };
+  // search as you type, across everything in the data: medicines and brands, problems, FDA terms, animals, breeds
+  const q = $("#q"), sugg = $("#sugg");
+  let items = [], cur = -1, timer;
+  const norm1 = (t) => t.toLowerCase().replace(/[^\w ]+/g, " ");
+  const allAnimals = IDX.species.filter((x) => x.id !== "all").flatMap((g) =>
+    g.id === "human" ? [[g.label, g.id, ""]] : (g.animals || []).map(([n]) => [n, g.id, n]));
+  function suggestions(text) {
+    const words = norm1(text).split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const hit = (label) => { const h = " " + norm1(label); return words.every((w) => h.includes(" " + w)); };
+    const out = [];
+    for (const [m, info] of Object.entries(IDX.medicines)) {
+      const name = [info.label, ...info.brands].find(hit);
+      if (name) out.push({ kind: "Medicine", label: name, sub: name !== info.label ? info.label : (info.brands[0] || ""), go: () => (q.value = name) });
+    }
+    for (const g of IDX.groups) if (hit(g.label)) out.push({ kind: "Problem", label: g.label, go: () => (q.value = g.label.toLowerCase()) });
+    for (const sg of SP.signs) if (sg.id.startsWith("t:") && hit(signLabel(sg.id)))
+      out.push({ kind: "FDA term", label: signLabel(sg.id), go: () => (q.value = signLabel(sg.id).toLowerCase()) });
+    for (const [label, id, type] of allAnimals) if (hit(label))
+      out.push({ kind: "Animal", label, go: async () => { await loadSpecies(id, type); q.value = q.value.replace(new RegExp(words.join("|"), "gi"), "").trim(); } });
+    for (const b of BREEDS) if (hit(b)) out.push({ kind: "Breed", label: b, go: () => { $("#breed").value = b; q.value = q.value.replace(new RegExp(words.join("|"), "gi"), "").trim(); } });
+    const starts = (x) => norm1(x.label).startsWith(words[0]) ? 0 : 1;
+    return out.sort((a, b) => starts(a) - starts(b) || a.label.length - b.label.length).slice(0, 10);
+  }
+  const hl = (t) => { const ws = norm1(q.value).split(/\s+/).filter(Boolean); return !ws.length ? esc(t)
+    : esc(t).replace(new RegExp(`\\b(${ws.join("|")})`, "gi"), "<mark>$1</mark>"); };
+  function showSugg() {
+    items = suggestions(q.value); cur = -1;
+    sugg.innerHTML = items.map((x, i) => `<li role="option" id="sg-${i}" data-i="${i}" aria-selected="false"><span>${hl(x.label)}${x.sub ? ` <small>${esc(x.sub)}</small>` : ""}</span><small>${x.kind}</small></li>`).join("");
+    sugg.hidden = !items.length; q.setAttribute("aria-expanded", String(!sugg.hidden));
+  }
+  const closeSugg = () => { sugg.hidden = true; q.setAttribute("aria-expanded", "false"); cur = -1; };
+  async function pick(i) { const x = items[i]; if (!x) return; closeSugg(); await x.go(); q.value.trim() ? run() : browse(); }
+  q.addEventListener("input", () => {
+    showSugg(); clearTimeout(timer);
+    timer = setTimeout(() => { if (q.value.trim().length >= 3) run(); else if (!q.value.trim()) browse(); }, 450);
+  });
+  q.addEventListener("keydown", (e) => {
+    if (sugg.hidden) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault(); cur = (cur + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+      sugg.querySelectorAll("li").forEach((li, i) => li.setAttribute("aria-selected", String(i === cur)));
+      q.setAttribute("aria-activedescendant", `sg-${cur}`);
+    } else if (e.key === "Enter" && cur >= 0) { e.preventDefault(); pick(cur); }
+    else if (e.key === "Escape") closeSugg();
+  });
+  sugg.addEventListener("mousedown", (e) => { const li = e.target.closest("[data-i]"); if (li) { e.preventDefault(); pick(+li.dataset.i); } });
+  q.addEventListener("blur", () => setTimeout(closeSugg, 120));
+  $("#f").onsubmit = (e) => { e.preventDefault(); closeSugg(); clearTimeout(timer); run(); };
   $("#breed").addEventListener("change", () => { if ($("#q").value.trim()) run(); });
   $("#out").addEventListener("click", async (e) => {
     const sw = e.target.closest("[data-switch]"), med = e.target.closest("[data-med]"), sign = e.target.closest("[data-sign]");
@@ -412,6 +433,6 @@ function browse() {
   const params = new URLSearchParams(location.search);
   const start = params.get("animal");
   await loadSpecies(IDX.species.some((s) => s.id === start) ? start : "all", params.get("type") || "");
-  const q = params.get("q");
-  if (q) { $("#q").value = q; run(false); } else browse();
+  const startQ = params.get("q");
+  if (startQ) { $("#q").value = startQ; run(false); } else browse();
 })();

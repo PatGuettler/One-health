@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Animal Medicine Lookup</title>
 <meta name="description" content="Search any animal medicine or describe a symptom. See what has been reported to the FDA about other animals: dogs, cats, horses, livestock and more. Warning signs first.">
+<script>if (window.self !== window.top) document.documentElement.classList.add("embedded");</script>
 <style>
+  .embedded header.top, .embedded .sitefoot, .embedded .askbox { display: none !important; }
+  .embedded body { background: transparent; }
   :root {
     color-scheme: light;
     --bg: #ffffff; --soft: #f5f6f8; --line: #e3e6ea;
@@ -55,6 +58,15 @@
   label.breed select { padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); }
   button.go { padding: 12px 20px; border-radius: 10px; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 600; cursor: pointer; }
   input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible, .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .sbox { position: relative; flex: 1 1 auto; min-width: 0; }
+  .sbox input { width: 100%; }
+  #sugg { position: absolute; z-index: 5; top: 100%; left: 0; right: 0; margin: 4px 0 0; padding: 4px; list-style: none;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.14); max-height: 360px; overflow-y: auto; }
+  #sugg li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 10px; border-radius: 8px; cursor: pointer; }
+  #sugg li[aria-selected="true"], #sugg li:hover { background: var(--soft); }
+  #sugg li small { color: var(--muted); white-space: nowrap; }
+  #sugg mark { background: none; color: var(--accent); font-weight: 700; }
+  .pick { margin-top: 12px; }
   .examples { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
   .examples .chip { background: var(--soft); }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -115,19 +127,21 @@
 
   <main>
     <h1>Is this happening to other animals?</h1>
-    <p class="lede">Search a medicine or describe what you’re seeing. Not a diagnosis.</p>
+    <p class="lede">Search anything in 1.4 million FDA reports: a medicine, a symptom, an animal or a breed. Then narrow it down. Not a diagnosis.</p>
 
-    <div class="pick">
-      <label>Animal <select id="animal"></select></label>
-      <label class="breed" id="breed-wrap">Breed (optional) <input id="breed" list="breeds" placeholder="Any breed, type to search" autocomplete="off"><datalist id="breeds"></datalist></label>
-    </div>
-    <form id="f" autocomplete="off">
-      <label for="q" class="sr-only">Medicine or symptoms</label>
-      <input id="q" type="search" placeholder="e.g. my cat is vomiting after Revolution" list="names">
-      <datalist id="names"></datalist>
+    <form id="f" autocomplete="off" role="search">
+      <div class="sbox">
+        <label for="q" class="sr-only">Search medicines, products, symptoms, animals or breeds</label>
+        <input id="q" type="search" placeholder="Search a medicine, symptom, animal or breed" role="combobox"
+          aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">
+        <ul id="sugg" role="listbox" hidden></ul>
+      </div>
       <button class="go">Search</button>
     </form>
-    <div class="examples" id="examples"></div>
+    <div class="pick">
+      <label>Animal <select id="animal"></select></label>
+      <label class="breed" id="breed-wrap">Breed <input id="breed" list="breeds" placeholder="Any breed" autocomplete="off"><datalist id="breeds"></datalist></label>
+    </div>
 
     <div id="out" aria-live="polite"></div>
 

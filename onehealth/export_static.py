@@ -25,6 +25,9 @@ def _slug(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
 
 
+CHART_SHARDS = 8   # keep in step with the patients route in static/app.js
+
+
 def export(out_dir: Path) -> dict:
     from . import api, review
     from .vocab import PRODUCTS
@@ -42,6 +45,7 @@ def export(out_dir: Path) -> dict:
     (data / "lots").mkdir()
 
     def write(rel: str, obj) -> None:
+        (data / rel).parent.mkdir(parents=True, exist_ok=True)
         (data / rel).write_text(json.dumps(obj, separators=(",", ":")))
 
     write("overview.json", get("/api/overview"))
@@ -58,6 +62,15 @@ def export(out_dir: Path) -> dict:
             case["report"] = get(f"/api/cases/{case['case_id']}/report")
         n_cases += len(queue)
         write(f"queue/{cl['clinic_id']}.json", queue)
+        # patient and client search: the directory, and charts in a few files per clinic
+        cid = cl["clinic_id"]
+        pats = get(f"/api/clinics/{cid}/patients")
+        write(f"patients/{cid}.json", pats)
+        shards: dict[int, dict] = {}
+        for pt in pats:
+            shards.setdefault(sum(map(ord, pt["id"])) % CHART_SHARDS, {})[pt["id"]] = get(f"/api/clinics/{cid}/patients/{pt['id']}")
+        for k, v in shards.items():
+            write(f"chart/{cid}/{k}.json", v)
     write("signals.json", get("/api/sponsor/signals"))
     write("owner.json", get("/api/owner/index"))
     write("owner_app.json", {"clinics": get("/api/app/clinics"), "samples": get("/api/app/samples"),

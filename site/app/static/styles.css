@@ -440,3 +440,5 @@ iframe.embed { display: block; width: 100%; min-height: 70vh; border: 0; backgro
 .acc-match.none { color: var(--text-2); }
 .pt-flag-inline { font-size: .75rem; font-weight: 600; color: var(--critical); background: color-mix(in srgb, var(--critical) 12%, transparent);
   padding: 2px 8px; border-radius: 99px; vertical-align: middle; }
+.pt-review { margin: 1rem 0 1.5rem; scroll-margin-top: 1rem; }
+.pt-review .ep { scroll-margin-top: 1rem; }

@@ -60,7 +60,7 @@ async function staticApi(path, opts = {}) {
     const at = new Date().toISOString();
     for (const d of body.decisions) {
       if (d.decision === "dismissed" && !d.reason) throw Object.assign(new Error("Pick a reason"), { status: 400 });
-      const c = queueCases.find((x) => x.case_id === d.case_id) || {};
+      const c = [...queueCases, ...ptCases].find((x) => x.case_id === d.case_id) || {};
       let comment = d.comment;
       for (const [w, tag] of [[c.patient_name, "[PET]"], ...String(c.owner || "").split(" ").map((x) => [x, "[OWNER]"])]) {
         if (comment && w) comment = comment.replace(new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi"), tag);
@@ -92,7 +92,8 @@ async function staticApi(path, opts = {}) {
     return { case_id: Number(m[1]), ...localReviews[m[1]] };
   }
   if ((m = p.match(/^cases\/(\d+)\/report$/))) {
-    const queue = [...OA_OFFLINE.store().cases, ...(await getJSON(`queue/${$("#clinic-select").value}.json`))];
+    const cids = [...new Set([$("#clinic-select").value, $("#pt-clinic").value].filter(Boolean))];
+    const queue = [...OA_OFFLINE.store().cases, ...(await Promise.all(cids.map((cid) => getJSON(`queue/${cid}.json`)))).flat()];
     const c = withLocal(queue.find((x) => x.case_id === Number(m[1])));
     const report = structuredClone(c.report);
     if (c.outcome) report.event.outcome = c.outcome;
@@ -265,7 +266,7 @@ async function patients() {
   $("#pt-list").addEventListener("click", (e) => { const b = e.target.closest("[data-pid]"); if (b) openChart(b.dataset.pid); });
   $("#pt-chart").addEventListener("click", (e) => {
     if (e.target.closest("[data-back]")) { document.body.classList.remove("pt-open"); ptCur = null; findPatients(); }
-    if (e.target.closest("[data-to-review]")) showTab("review");
+    if (e.target.closest("[data-to-review]")) scrollBelowHeader($("#pt-review .ep:not(.done)"), "smooth");
   });
   await load();
   $("#pt-q").focus();
@@ -288,13 +289,25 @@ function findPatients() {
       ${p.to_review ? `<span class="pt-flag">${p.to_review} to review</span>` : ""}</button>`).join("")
     : `<p class="meta">No pet or client matches “${esc(q)}”.</p>`;
 }
-async function openChart(pid) {
+let ptCases = [];
+function scrollBelowHeader(el, behavior = "auto") {
+  if (!el) return;
+  const bars = [...document.querySelectorAll("header, .tabs")].filter((x) => ["sticky", "fixed"].includes(getComputedStyle(x).position));
+  const top = Math.max(0, ...bars.map((x) => x.getBoundingClientRect().bottom));
+  window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - top - 12, behavior });
+}
+async function openChart(pid, flash = null) {
   ptCur = pid;
   document.querySelectorAll(".pt-row").forEach((b) => b.classList.toggle("on", b.dataset.pid === pid));
   document.body.classList.add("pt-open");
   const box = $("#pt-chart");
   box.innerHTML = `<p class="meta">Opening…</p>`;
-  const c = await api(`/api/clinics/${encodeURIComponent($("#pt-clinic").value)}/patients/${encodeURIComponent(pid)}`);
+  const cid = $("#pt-clinic").value;
+  const [c, q] = await Promise.all([api(`/api/clinics/${encodeURIComponent(cid)}/patients/${encodeURIComponent(pid)}`),
+    api(`/api/clinics/${encodeURIComponent(cid)}/queue`),
+    OUTCOMES.length ? null : Promise.all([api("/api/outcomes"), api("/api/review/reasons")]).then(([o, r]) => { OUTCOMES = o; REASONS = r; })]);
+  if (ptCur !== pid) return;
+  ptCases = q.filter((x) => x.patient_id === pid);
   const open = c.flagged.filter((f) => f.status === "suspected");
   const STATUS = { suspected: "To review", confirmed: "Reported", dismissed: "Not related" };
   const w = c.vitals.weight_kg, t = c.vitals.temp_c;
@@ -303,8 +316,10 @@ async function openChart(pid) {
       <div><h2>${esc(c.name)}</h2>
         <p class="meta">${esc([c.species, c.breed, c.sex, c.born && `${age(c.born)} (born ${c.born})`].filter(Boolean).join(" · "))}</p>
         <p class="meta">${esc(c.id)}${c.chip ? ` · Microchip ${esc(c.chip)}` : ""}</p></div>
-      ${open.length ? (() => { const n = new Set(open.map((f) => f.episode)).size; return `<button class="btn primary" data-to-review>${n} case${n === 1 ? "" : "s"} to review →</button>`; })() : ""}
+      ${open.length ? (() => { const n = new Set(open.map((f) => f.episode)).size; return `<button class="btn primary" data-to-review>${n} case${n === 1 ? "" : "s"} to review ↓</button>`; })() : ""}
     </div>
+    ${ptCases.length ? `<section class="pt-review" id="pt-review"><h3>${open.length ? "To review" : "Reviewed"}</h3>
+      ${episodes(ptCases).sort((a, b) => b.pending - a.pending).map((e) => episodeCard(e, flash && flash.ep === e.ep ? flash.text : "")).join("")}</section>` : ""}
     <div class="pt-cards">
       <div class="pt-card"><h3>Client</h3><b>${esc(c.client.name)}</b>
         <a href="tel:${esc(digits(c.client.phone))}">${esc(c.client.phone)}</a>
@@ -329,7 +344,11 @@ async function openChart(pid) {
     <h3>Visits</h3>
     ${c.visits.map((v, i) => `<details class="pt-visit" ${i === 0 ? "open" : ""}><summary>${esc(v.date)}</summary><pre>${esc(v.note)}</pre></details>`).join("") || `<p class="meta">No visits.</p>`}
     ${c.notes.length ? `<h3>Other records</h3>${c.notes.map((n) => `<p class="pt-note"><span class="meta">${esc(n.date)} · ${esc(n.kind)}</span><br>${esc(n.text)}</p>`).join("")}` : ""}`;
-  if (matchMedia("(max-width: 900px)").matches) window.scrollTo({ top: 0 });
+  document.querySelectorAll("#pt-review .ep").forEach(refreshCard);
+  const pt = PT.find((x) => x.id === pid);
+  if (pt) { pt.to_review = new Set(open.map((f) => f.episode)).size; findPatients(); }
+  if (flash) scrollBelowHeader($(`#pt-review .ep[data-ep="${CSS.escape(flash.ep)}"]`));
+  else if (matchMedia("(max-width: 900px)").matches) window.scrollTo({ top: 0 });
 }
 
 /* ---------- vet review ---------- */
@@ -470,9 +489,11 @@ function episodeCard({ ep, cases, pending }, flash = "") {
       ${uniq(cases.map((c) => recordText(c))).map((t) => `<div class="note">${esc(t)}</div>`).join("")}</details>
   </div>`;
 }
+const casesOf = (card) => (card.closest("#pt-review") ? ptCases : queueCases)
+  .filter((c) => (c.episode || `case-${c.case_id}`) === card.dataset.ep);
 function refreshCard(card) {
   const ep = card.dataset.ep, d = drafts[ep] || {};
-  const cases = queueCases.filter((c) => (c.episode || `case-${c.case_id}`) === ep);
+  const cases = casesOf(card);
   const undecided = cases.filter((c) => !d[c.case_id]?.decision).length;
   const noReason = cases.filter((c) => d[c.case_id]?.decision === "dismissed" && !d[c.case_id].reason).length;
   const rel = cases.filter((c) => d[c.case_id]?.decision === "confirmed");
@@ -485,8 +506,9 @@ function refreshCard(card) {
     : rel.length ? `One report: ${uniq(rel.map((c) => c.product)).join(" + ")} → ${uniq(rel.map((c) => c.preferred)).join(", ")}`
     : "Nothing is sent";
 }
-$("#queue").addEventListener("click", async (e) => {
-  const card = e.target.closest(".ep"); if (!card) return;
+const CARD = "#queue .ep, #pt-review .ep";
+document.addEventListener("click", async (e) => {
+  const card = e.target.closest(CARD); if (!card) return;
   const ep = card.dataset.ep, d = drafts[ep];
   const dec = e.target.closest("[data-dec]");
   if (dec) {
@@ -510,34 +532,42 @@ $("#queue").addEventListener("click", async (e) => {
     delete drafts[ep];
     loaded.sponsor = false; loaded.overview = false;
     const rel = decisions.filter((x) => x.decision === "confirmed").length;
+    const flashText = (prods) => rel
+      ? `Approved. One report (${prods.join(" + ")}) is queued for the FDA and ${prods.length > 1 ? "each maker" : "the maker"}.` +
+        (rel < decisions.length ? " Your reasons for the rest were sent to the detector." : "")
+      : "Saved as not related. Nothing is sent; your reasons were sent to the detector.";
+    if (card.closest("#pt-review")) {
+      const prods = uniq(casesOf(card).filter((c) => d[c.case_id]?.decision === "confirmed").map((c) => c.product));
+      if (loaded.review) loadQueue();
+      loadFeedback();
+      return openChart(ptCur, { ep, text: flashText(prods) });
+    }
     queueCases = await api(`/api/clinics/${encodeURIComponent($("#clinic-select").value)}/queue`);
     const eps = episodes(queueCases);
     renderHeader(eps);
     const done = eps.find((x) => x.ep === ep);
     const prods = uniq(done.cases.filter((c) => c.status === "confirmed").map((c) => c.product));
-    card.outerHTML = episodeCard(done, rel
-      ? `Approved. One report (${prods.join(" + ")}) is queued for the FDA and ${prods.length > 1 ? "each maker" : "the maker"}.` +
-        (rel < decisions.length ? " Your reasons for the rest were sent to the detector." : "")
-      : "Saved as not related. Nothing is sent; your reasons were sent to the detector.");
+    card.outerHTML = episodeCard(done, flashText(prods));
     refreshCard($(`#queue .ep[data-ep="${CSS.escape(ep)}"]`));
     loadFeedback();
   } else if ("report" in e.target.dataset) {
-    const cases = queueCases.filter((c) => c.episode === ep || `case-${c.case_id}` === ep);
+    const cases = casesOf(card);
     const rel = cases.filter((c) => d[c.case_id]?.decision === "confirmed");
     const use = rel.length ? rel : cases;
     const reps = await Promise.all(use.map((c) => api(`/api/cases/${c.case_id}/report`)));
     showDraft(reps, use, $("[data-outcome]", card).value, rel.length > 0);
   }
 });
-$("#queue").addEventListener("change", (e) => {
-  const tr = e.target.closest("tr[data-case]"); if (!tr) return;
-  const card = e.target.closest(".ep"), x = drafts[card.dataset.ep][tr.dataset.case];
+document.addEventListener("change", (e) => {
+  const tr = e.target.closest("tr[data-case]"), card = e.target.closest(CARD); if (!tr || !card) return;
+  const x = drafts[card.dataset.ep][tr.dataset.case];
   if (e.target.matches("[data-reason]")) x.reason = e.target.value;
   refreshCard(card);
 });
-$("#queue").addEventListener("input", (e) => {
-  if (!e.target.matches("[data-comment]")) return;
-  const tr = e.target.closest("tr[data-case]"), card = e.target.closest(".ep");
+document.addEventListener("input", (e) => {
+  const card = e.target.closest(CARD);
+  if (!card || !e.target.matches("[data-comment]")) return;
+  const tr = e.target.closest("tr[data-case]");
   drafts[card.dataset.ep][tr.dataset.case].comment = e.target.value;
 });
 function showDraft(reps, cases, outcome, decided) {

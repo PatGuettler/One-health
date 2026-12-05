@@ -78,15 +78,6 @@
   .need div { background: var(--soft); border-radius: 14px; padding: 16px; }
   .need b { display: block; margin-bottom: 4px; }
   .need span { color: var(--muted); font-size: .92rem; }
-  .sf { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 680px; }
-  .sf label { display: grid; gap: 4px; font-size: .9rem; color: var(--muted); }
-  .sf .full { grid-column: 1 / -1; }
-  .sf input, .sf select { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line);
-    border-radius: 10px; padding: 10px 12px; width: 100%; min-width: 0; }
-  .sf .hp { position: absolute; left: -9999px; }
-  .done { background: var(--g-soft); border-radius: 10px; padding: 12px 14px; max-width: 680px; }
-  .err { color: #c62f30; }
-  @media (max-width: 640px) { .sf { grid-template-columns: 1fr; } }
   footer { border-top: 1px solid var(--line); padding: 28px 0 48px; color: var(--muted); font-size: .9rem; }
   @media (max-width: 760px) { .tiles, .flow { grid-template-columns: 1fr 1fr; } .calc, .need { grid-template-columns: 1fr; } }
   @media (max-width: 420px) { .tiles, .flow { grid-template-columns: 1fr; } }
@@ -96,13 +87,13 @@
 <div class="wrap">
   <header class="top">
     <a class="mark" href="../">One Health <span>Signals</span></a>
-    <nav><a class="link" href="../products/">Product safety</a> &nbsp;·&nbsp; <a class="link" href="../owners/">Symptoms</a> &nbsp;·&nbsp; <a class="link" href="./" aria-current="page">For vets</a> &nbsp;·&nbsp; <a class="link" href="../login/">Sign in</a></nav>
+    <nav><a class="link" href="../products/">Product safety</a> &nbsp;·&nbsp; <a class="link" href="../owners/">Symptoms</a> &nbsp;·&nbsp; <a class="link" href="./" aria-current="page">For vets</a> &nbsp;·&nbsp; <a class="link" href="../login/" style="white-space:nowrap">Sign in</a><a class="getc" href="../connect/" style="margin-left:14px;display:inline-block;padding:7px 14px;border-radius:999px;background:var(--accent);color:var(--on-accent);text-decoration:none;font-weight:600;font-size:.9rem;white-space:nowrap">Get connected</a></nav>
   </header>
 
   <h1>Your clients are asking. Saying yes is free.</h1>
   <p class="lede">Connect your practice once. Your clients follow their pets' medicines and safety alerts under your name, your vets' confirmed reactions reach the FDA without paperwork, and your practice earns from both.</p>
   <div class="cta">
-    <a class="btn" id="setup" href="../login/"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Get set up</a>
+    <a class="btn" href="../connect/"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Get connected</a>
     <a class="btn ghost" href="../login/"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>See your dashboard</a>
   </div>
 
@@ -141,6 +132,7 @@
           <div class="row"><span>Your cost</span><b>$0</b></div>
         </div>
         <p class="note">Estimate. Client reports land in your queue; your vets look at them when they have time, with no quota. If you choose to share, each report a vet confirms also earns $15 when it's shared, without names, with the drug's maker.</p>
+        <a class="btn" href="../connect/" style="margin-top:14px"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Get connected</a>
       </div>
     </div>
   </section>
@@ -154,28 +146,14 @@
     </div>
   </section>
 
-  <section id="get-set-up" hidden>
-    <h2>Get set up</h2>
-    <p class="sub">Tell us who to talk to. We'll set up a 20-minute call with you and whoever handles your IT.</p>
-    <form class="sf" id="sf">
-      <label class="full">Practice name <input name="practice" required autocomplete="organization"></label>
-      <label>Your name <input name="name" required autocomplete="name"></label>
-      <label>Role <input name="role" placeholder="e.g. practice manager"></label>
-      <label>Email <input name="email" type="email" required autocomplete="email"></label>
-      <label>Phone <input name="phone" type="tel" autocomplete="tel"></label>
-      <label>Town or city <input name="city" autocomplete="address-level2"></label>
-      <label>Locations <input name="locations" type="number" min="1" value="1"></label>
-      <label>Practice software <input name="software" placeholder="e.g. the name on your login screen"></label>
-      <label>Who handles your IT <select name="it"><option>An outside company</option><option>Someone on staff</option><option>Me</option><option>Not sure</option></select></label>
-      <input class="hp" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <div class="full"><button class="btn" type="submit">Send</button></div>
-    </form>
-    <div id="sfmsg" aria-live="polite"></div>
+  <section class="final">
+    <h2>Ready when you are</h2>
+    <p class="sub">A short form, then a 20-minute call. Free, no contract.</p>
+    <a class="btn" href="../connect/"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Get connected</a>
   </section>
 
 </div>
-<footer class="sitefoot" style="max-width:960px;margin:48px auto 0;padding:20px 16px 40px;border-top:1px solid var(--line);color:var(--muted);font-size:.88rem;display:flex;gap:6px 16px;flex-wrap:wrap"><a style="color:inherit" href="../how/">How it works</a><a style="color:inherit" href="../privacy/">Privacy</a><a style="color:inherit" href="../ask/">Ask your vet</a><a style="color:inherit" href="../vets/">For vets</a></footer>
-<script src="../config.js"></script>
+<footer class="sitefoot" style="max-width:960px;margin:48px auto 0;padding:20px 16px 40px;border-top:1px solid var(--line);color:var(--muted);font-size:.88rem;display:flex;gap:6px 16px;flex-wrap:wrap"><a style="color:inherit" href="../how/">How it works</a><a style="color:inherit" href="../privacy/">Privacy</a><a style="color:inherit" href="../ask/">Ask your vet</a><a style="color:inherit" href="../vets/">For vets</a><a style="color:inherit" href="../connect/">Get connected</a></footer>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -189,32 +167,6 @@
   };
   ["p", "e", "c"].forEach((k) => $(k).addEventListener("input", calc)); calc();
 
-  const contact = (window.OH && window.OH.contactEmail) || "", form = (window.OH && window.OH.formEndpoint) || "";
-  if (form) {
-    $("get-set-up").hidden = false;
-    $("setup").href = "#get-set-up";
-    $("sf").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const f = e.target, d = Object.fromEntries(new FormData(f));
-      if (!f.reportValidity()) return;
-      f.querySelector("button").disabled = true;
-      try {
-        const r = await fetch(form, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ ...d, _subject: `Setup request: ${d.practice}`, _template: "table", _replyto: d.email }) });
-        const j = await r.json().catch(() => ({}));
-        if (!r.ok || String(j.success) !== "true") throw new Error();
-        f.hidden = true;
-        $("sfmsg").innerHTML = `<div class="done"><b>Thanks.</b> We'll be in touch within one business day.</div>`;
-      } catch {
-        f.querySelector("button").disabled = false;
-        $("sfmsg").innerHTML = `<p class="err">That didn't go through. Please email <a href="mailto:${contact}">${contact}</a>.</p>`;
-      }
-    });
-  } else if (contact) {
-    $("setup").href = `mailto:${contact}?subject=${encodeURIComponent("Set up our practice on One Health Signals")}&body=${encodeURIComponent("Practice name:\nTown:\nPractice software:\nWho handles our IT:\nBest number to reach us:\n")}`;
-  } else {
-    $("setup").hidden = true;
-  }
 })();
 </script>
 </body>

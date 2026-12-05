@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get Connected</title>
+<meta name="description" content="Connect your vet practice to One Health Signals. Free to set up, no new work for staff.">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #ffffff; --soft: #f5f6f8; --line: #e3e6ea; --card: #ffffff;
+    --text: #17191c; --muted: #5b636e; --accent: #1b64be; --on-accent: #ffffff; --a-soft: #e8f0fb;
+    --good: #1d8a4e; --g-soft: #e6f4ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #121416; --soft: #1b1e22; --line: #2c3036; --card: #1b1e22;
+      --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e; --a-soft: #172538;
+      --good: #4cc38a; --g-soft: #14281d;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #121416; --soft: #1b1e22; --line: #2c3036; --card: #1b1e22;
+    --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e; --a-soft: #172538;
+    --good: #4cc38a; --g-soft: #14281d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 16px; }
+  header.top { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; gap: 12px; flex-wrap: wrap; }
+  .mark { font-weight: 700; letter-spacing: -.01em; color: var(--text); text-decoration: none; }
+  .mark span { color: var(--accent); }
+  a { color: var(--accent); }
+  .link { color: var(--muted); text-decoration: none; font-size: .95rem; }
+  .link:hover, .link[aria-current] { color: var(--text); }
+  h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; letter-spacing: -.02em; margin: 36px 0 14px; max-width: 16ch; }
+  .lede { color: var(--muted); font-size: 1.15rem; max-width: 50ch; margin: 0 0 24px; }
+  h2 { font-size: 1.5rem; letter-spacing: -.01em; margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 22px; max-width: 56ch; }
+  section { padding: 44px 0; border-top: 1px solid var(--line); }
+  .btn { display: inline-flex; gap: 8px; align-items: center; padding: 12px 20px; border-radius: 10px; text-decoration: none;
+    font-weight: 600; background: var(--accent); color: var(--on-accent); border: 0; font-size: 1rem; }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .cta { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 44px; }
+  [hidden] { display: none !important; }
+  a:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .sf { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .sf label { display: grid; gap: 4px; font-size: .9rem; color: var(--muted); }
+  .sf .full { grid-column: 1 / -1; }
+  .sf input, .sf select { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 12px; width: 100%; min-width: 0; }
+  .sf .hp { position: absolute; left: -9999px; }
+  .sf .btn { cursor: pointer; }
+  .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 40px; align-items: start; margin: 8px 0 24px; }
+  .side { background: var(--soft); border-radius: 16px; padding: 20px; }
+  .side h2 { font-size: 1.05rem; margin: 0 0 12px; }
+  .side ol { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 12px; }
+  .side li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; counter-increment: s; font-size: .95rem; }
+  .side li::before { content: counter(s); width: 28px; height: 28px; border-radius: 50%; background: var(--a-soft); color: var(--accent);
+    font-weight: 700; display: grid; place-items: center; font-size: .85rem; }
+  .side li span { color: var(--muted); display: block; font-size: .88rem; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; padding: 14px 0 0; border-top: 1px solid var(--line); }
+  .facts span { background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 4px 12px; font-size: .85rem; }
+  .side p { color: var(--muted); font-size: .88rem; margin: 14px 0 0; }
+  .done { background: var(--g-soft); border-radius: 12px; padding: 16px 18px; }
+  .done b { display: block; font-size: 1.1rem; margin-bottom: 4px; }
+  .err { color: #c62f30; }
+  h1 { max-width: none; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; gap: 24px; } }
+  @media (max-width: 560px) { .sf { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="../">One Health <span>Signals</span></a>
+    <nav><a class="link" href="../products/">Product safety</a> &nbsp;·&nbsp; <a class="link" href="../owners/">Symptoms</a> &nbsp;·&nbsp; <a class="link" href="./">For vets</a> &nbsp;·&nbsp; <a class="link" href="../login/" style="white-space:nowrap">Sign in</a><a class="getc" href="../connect/" aria-current="page" style="margin-left:14px;display:inline-block;padding:7px 14px;border-radius:999px;background:var(--accent);color:var(--on-accent);text-decoration:none;font-weight:600;font-size:.9rem;white-space:nowrap">Get connected</a></nav>
+  </header>
+
+  <h1>Get connected</h1>
+  <p class="lede">Free for your practice. Tell us who to talk to, and we'll set up a 20-minute call with you and whoever handles your IT.</p>
+
+  <div class="grid">
+    <div>
+      <form class="sf" id="sf">
+        <label class="full">Practice name <input name="practice" required autocomplete="organization"></label>
+        <label>Your name <input name="name" required autocomplete="name"></label>
+        <label>Role <input name="role" placeholder="e.g. practice manager"></label>
+        <label>Email <input name="email" type="email" required autocomplete="email"></label>
+        <label>Phone <input name="phone" type="tel" autocomplete="tel"></label>
+        <label>Town or city <input name="city" autocomplete="address-level2"></label>
+        <label>Locations <input name="locations" type="number" min="1" value="1"></label>
+        <label>Practice software <input name="software" placeholder="the name on your login screen"></label>
+        <label>Who handles your IT <select name="it"><option>An outside company</option><option>Someone on staff</option><option>Me</option><option>Not sure</option></select></label>
+        <input class="hp" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div class="full"><button class="btn" type="submit"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Get connected</button></div>
+      </form>
+      <div id="sfmsg" aria-live="polite"></div>
+    </div>
+    <aside class="side">
+      <h2>What happens next</h2>
+      <ol>
+        <li><div>A 20-minute call<span>Which practice software you use, and who runs IT</span></div></li>
+        <li><div>We connect it<span>Read-only, overnight. Cloud or office server.</span></div></li>
+        <li><div>Invite your team<span>Any device. Your own sign-in or Microsoft or Google.</span></div></li>
+        <li><div>Turn on the owner add-on<span>If you want it. You set the price and keep 70%.</span></div></li>
+      </ol>
+      <div class="facts"><span>$0 to set up</span><span>No contract</span><span>No new work for staff</span></div>
+      <p>Questions first? <a href="../vets/">See how it works for practices</a>.</p>
+    </aside>
+  </div>
+</div>
+<footer class="sitefoot" style="max-width:960px;margin:48px auto 0;padding:20px 16px 40px;border-top:1px solid var(--line);color:var(--muted);font-size:.88rem;display:flex;gap:6px 16px;flex-wrap:wrap"><a style="color:inherit" href="../how/">How it works</a><a style="color:inherit" href="../privacy/">Privacy</a><a style="color:inherit" href="../ask/">Ask your vet</a><a style="color:inherit" href="../vets/">For vets</a><a style="color:inherit" href="../connect/">Get connected</a></footer>
+<script src="../config.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const f = $("sf"), contact = (window.OH && window.OH.contactEmail) || "", endpoint = (window.OH && window.OH.formEndpoint) || "";
+  const params = new URLSearchParams(location.search);
+  for (const k of ["practice", "city", "phone", "email", "name"]) if (params.get(k) && f.elements[k]) f.elements[k].value = params.get(k);
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!f.reportValidity()) return;
+    const d = Object.fromEntries(new FormData(f));
+    if (!endpoint) {
+      location.href = `mailto:${contact}?subject=${encodeURIComponent("Get connected: " + d.practice)}&body=${encodeURIComponent(
+        Object.entries(d).filter(([k, v]) => k !== "_honey" && v).map(([k, v]) => `${k}: ${v}`).join("\n"))}`;
+      return;
+    }
+    const b = f.querySelector("button"); b.disabled = true;
+    try {
+      const r = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ ...d, _subject: `Get connected: ${d.practice}`, _template: "table", _replyto: d.email }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || String(j.success) !== "true") throw new Error();
+      f.hidden = true;
+      $("sfmsg").innerHTML = `<div class="done"><b>Thanks, we'll be in touch.</b>Expect an email within one business day to pick a time for the call.</div>`;
+    } catch {
+      b.disabled = false;
+      $("sfmsg").innerHTML = `<p class="err">That didn't go through. Please email <a href="mailto:${contact}">${contact}</a>.</p>`;
+    }
+  });
+})();
+</script>
+</body>
+</html>

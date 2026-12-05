@@ -132,17 +132,15 @@
         <label><span class="lab">Active patients <span class="v" id="pv"></span></span><input type="range" id="p" min="500" max="20000" step="250" value="2500"></label>
         <label><span class="lab">Clients who subscribe <span class="v" id="ev"></span></span><input type="range" id="e" min="1" max="20" step="1" value="5"></label>
         <label><span class="lab">Your monthly price per pet <span class="v" id="cv"></span></span><input type="range" id="c" min="1.99" max="14.99" step="1" value="4.99"></label>
-        <label><span class="lab">Reactions your vets confirm each month <span class="v" id="rv"></span></span><input type="range" id="r" min="0" max="60" step="1" value="10"></label>
       </div>
       <div class="money" aria-live="polite">
         <div class="note" style="margin:0 0 4px">To your practice each year</div>
         <div class="big" id="total"></div>
         <div style="margin-top:14px">
           <div class="row"><span>Add-on, your 70%</span><b id="addon"></b></div>
-          <div class="row"><span>Data share, if you choose to share</span><b id="share"></b></div>
           <div class="row"><span>Your cost</span><b>$0</b></div>
         </div>
-        <p class="note">Estimate. Data share is $15 for each vet-confirmed report shared, without names, with the drug's maker.</p>
+        <p class="note">Estimate. Client reports land in your queue; your vets look at them when they have time, with no quota. If you choose to share, each report a vet confirms also earns $15 when it's shared, without names, with the drug's maker.</p>
       </div>
     </div>
   </section>
@@ -183,13 +181,13 @@
   const $ = (id) => document.getElementById(id);
   const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
   const calc = () => {
-    const p = +$("p").value, e = +$("e").value, c = +$("c").value, r = +$("r").value;
-    const addon = p * e / 100 * c * 12 * 0.7, share = r * 15 * 12;
+    const p = +$("p").value, e = +$("e").value, c = +$("c").value;
+    const addon = p * e / 100 * c * 12 * 0.7;
     $("pv").textContent = p.toLocaleString("en-US"); $("ev").textContent = e + "%";
-    $("cv").textContent = "$" + c.toFixed(2); $("rv").textContent = r;
-    $("addon").textContent = money(addon); $("share").textContent = money(share); $("total").textContent = money(addon + share);
+    $("cv").textContent = "$" + c.toFixed(2);
+    $("addon").textContent = money(addon); $("total").textContent = money(addon);
   };
-  ["p", "e", "c", "r"].forEach((k) => $(k).addEventListener("input", calc)); calc();
+  ["p", "e", "c"].forEach((k) => $(k).addEventListener("input", calc)); calc();
 
   const contact = (window.OH && window.OH.contactEmail) || "", form = (window.OH && window.OH.formEndpoint) || "";
   if (form) {

@@ -82,10 +82,9 @@ Visual version: [site/how](../site/how/index.html) (Data, Money and People views
 | → to the clinic (70%) | **$437** | **$5,240** |
 | → to us (30%) | $187 | $2,245 |
 | Card fees (monthly billing; less if yearly) | −$55 | −$660 |
-| Data share to the clinic (~10 approved reports × $15) | **$150** | **$1,800** |
 | Hosting and support cost to us (estimate) | −$100 | −$1,200 |
 
-So the clinic earns about **$7,000 a year for no new work**. On the add-on alone, we roughly break even per clinic. **Profit comes from drug makers**, whose data gets better with every clinic that joins.
+So the clinic earns about **$5,000 a year from the add-on, for no new work**. Data share ($15 per approved report, if the clinic opts in) comes on top, but it is not a target: client reports wait in the vet's queue and get looked at when the vet has time. We never set a review quota or plan revenue around one. On the add-on alone, we roughly break even per clinic. **Profit comes from drug makers**, whose data gets better with every clinic that joins.
 
 **Scale scenario (year 3, assumption):** 300 locations, 4 sponsors.
 

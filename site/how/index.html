@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How It Works</title>
-<meta name="description" content="How One Health Signals works: records in, signals out, reports filed, and who gets paid.">
+<meta name="description" content="How One Health Signals works. Phase 1: public FDA and EPA data in, problem reports out to the right agency, and an open API. Phase 2: clinics connect their records.">
 <style>
   :root {
     color-scheme: light;
@@ -36,6 +36,14 @@
   .link { color: var(--muted); text-decoration: none; font-size: .95rem; }
   .link:hover, .link[aria-current] { color: var(--text); }
 
+  .phase { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 6px; }
+  .phase button { text-align: left; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 14px;
+    padding: 10px 14px; cursor: pointer; font: inherit; display: grid; gap: 1px; }
+  .phase button b { font-size: 1rem; }
+  .phase button small { color: var(--muted); font-size: .85rem; }
+  .phase button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--soft); }
+  .phase button[aria-pressed="true"] b { color: var(--accent); }
+  .n.next circle.ring { stroke-dasharray: 5 5; }
   .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0 12px; }
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--soft); }
   .seg button, .play { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: .95rem;
@@ -93,6 +101,10 @@
   </header>
 
   <h1 class="sr">How it works</h1>
+  <div class="phase" role="group" aria-label="Phase">
+    <button data-phase="1" aria-pressed="true"><b>Phase 1</b><small>Public data in, reports out</small></button>
+    <button data-phase="2" aria-pressed="false"><b>Phase 2</b><small>Clinics connect their records</small></button>
+  </div>
   <div class="bar">
     <div class="seg" role="group" aria-label="Show">
       <button data-layer="data" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 12h4l6-5M11 12l6 5"/></svg><span class="t">Data</span></button>
@@ -134,8 +146,13 @@
     labels: '<path d="M6 2.5h8.5L19 7v14.5H6z"/><path d="M14 2.5V7h5M9 12h7M9 16h7"/>',
     hub: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="3.5" r="1.6"/><circle cx="12" cy="20.5" r="1.6"/><circle cx="3.5" cy="12" r="1.6"/><circle cx="20.5" cy="12" r="1.6"/><path d="M12 5.1V9M12 15v3.9M5.1 12H9M15 12h3.9"/>',
     person: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/>',
+    api: '<path d="M8 7 3 12l5 5M16 7l5 5-5 5M13.5 5l-3 14"/>',
+    route: '<path d="M12 21V3M12 5h7l2 2.5-2 2.5h-7M12 12H5l-2 2.5L5 17h7"/>',
+    people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',
+    pesticide: '<path d="M6 2.5h8.5L19 7v14.5H6z"/><path d="M14 2.5V7h5M9.5 16c0-2 3-4 3-6 0 2 3 4 3 6a3 3 0 0 1-6 0z"/>',
+    apps: '<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>',
   };
-  const N = {
+  const N2 = {
     pms:     { ic: "cloud",  label: "Cloud records", tip: "Practice software in the cloud" },
     server:  { ic: "server", label: "Office server", tip: "Records on a server in the office" },
     lab:     { ic: "lab",    label: "Lab results",   tip: "Lab and pharmacy feeds" },
@@ -149,8 +166,7 @@
     labels:  { ic: "labels", label: "FDA · EPA",     tip: "Official labels and notices" },
     public:  { ic: "public", label: "Anyone",        tip: "Free product safety search" },
   };
-  // [x, y] per layout
-  const POS = {
+  const POS2 = {
     wide: { w: 1000, h: 580, r: 36,
       pms: [90, 120], server: [90, 290], lab: [90, 460], org: [330, 290], detect: [530, 290], vet: [720, 290],
       fda: [905, 150], maker: [905, 400], owner: [330, 495], hub: [530, 100], labels: [905, 515], public: [720, 515] },
@@ -158,8 +174,7 @@
       pms: [65, 100], server: [190, 100], lab: [315, 100], org: [120, 250], owner: [270, 250], detect: [120, 400],
       hub: [290, 430], vet: [120, 550], fda: [65, 710], maker: [195, 710], labels: [320, 620], public: [300, 820] },
   };
-  // from, to, bend, extra
-  const E = {
+  const E2 = {
     data: [
       ["pms", "org", .15], ["server", "org", 0], ["lab", "org", -.15], ["org", "detect", 0], ["detect", "vet", 0],
       ["vet", "fda", -.12], ["vet", "maker", .12], ["org", "owner", .25, { both: 1 }],
@@ -171,14 +186,13 @@
     ],
     people: [],
   };
-  const PEOPLE = [
+  const PEOPLE2 = [
     { at: "server", role: "IT", dx: 0, step: 0 }, { at: "org", role: "Admin", dx: 0, step: 1 },
     { at: "vet", role: "Vet", dx: 0, step: 2 }, { at: "owner", role: "Owner", dx: -1, step: 3 },
     { at: "owner", role: "Sitter", dx: 1, step: 3 }, { at: "maker", role: "Safety team", dx: 0, step: 4 },
     { at: "public", role: "Anyone", dx: 0, step: 5 },
   ];
-  // steps: caption, nodes, edges (indexes into E[layer])
-  const STEPS = {
+  const STEPS2 = {
     data: [
       ["Records arrive overnight. Read-only.", ["pms", "server", "lab", "org"], [0, 1, 2]],
       ["Patterns found inside your org", ["org", "detect"], [3]],
@@ -204,6 +218,74 @@
       ["Anyone, no sign-in", ["public"], []],
     ],
   };
+  /* Phase 1: no clinic setup. Pull public FDA and EPA data, link it by product, animal, breed and
+     reaction; anyone searches free; owners and vets report a problem and we route it to the right
+     agency or maker; with consent we keep a structured copy; an open API serves every vet tool. */
+  const N1 = {
+    fdain:    { ic: "fda",       label: "FDA data",       tip: "1.4M animal reports, drug labels" },
+    epain:    { ic: "pesticide", label: "EPA data",       tip: "Collar and spot-on labels, notices" },
+    hub:      { ic: "hub",       label: "One Health",     tip: "Links products, animals, breeds, reactions" },
+    people:   { ic: "people",    label: "Owners & vets",  tip: "Search free · report a problem" },
+    route:    { ic: "route",     label: "Right place",    tip: "Drugs → FDA · collars → EPA · vaccines → USDA" },
+    agencies: { ic: "fda",       label: "FDA · EPA · USDA", tip: "Report ready to file, with the link" },
+    maker:    { ic: "maker",     label: "Makers",         tip: "Must pass reports on to regulators" },
+    api:      { ic: "api",       label: "Open API",       tip: "Free data, one format" },
+    tools:    { ic: "apps",      label: "Vet tools & apps", tip: "Practice software, insurers, pet apps" },
+    next:     { ic: "org",       label: "Clinics: phase 2", tip: "Practices connect their records next", next: true },
+  };
+  const POS1 = {
+    wide: { w: 1000, h: 580, r: 36,
+      fdain: [90, 180], epain: [90, 400], hub: [320, 290], api: [540, 105], tools: [780, 105], people: [540, 290],
+      route: [760, 290], agencies: [915, 215], maker: [915, 410], next: [320, 495] },
+    tall: { w: 380, h: 900, r: 30,
+      fdain: [90, 85], epain: [290, 85], hub: [190, 230], api: [75, 385], people: [300, 385], tools: [75, 545],
+      route: [300, 545], agencies: [200, 705], maker: [325, 705], next: [190, 840] },
+  };
+  const E1 = {
+    data: [
+      ["fdain", "hub", .1], ["epain", "hub", -.1], ["hub", "people", 0, { both: 1 }], ["people", "route", 0],
+      ["route", "agencies", -.12], ["route", "maker", .12], ["route", "hub", .32, { dash: 1 }],
+      ["hub", "api", -.12], ["api", "tools", 0], ["next", "hub", 0, { dash: 1 }],
+    ],
+    money: [
+      ["tools", "api", 0, { tag: "paid tier" }], ["maker", "hub", -.25, { tag: "$/yr" }], ["agencies", "hub", .22, { tag: "grants", dash: 1 }],
+    ],
+    people: [],
+  };
+  const PEOPLE1 = [
+    { at: "people", role: "Owner", dx: -1, step: 0, href: "../products/" }, { at: "people", role: "Vet", dx: 1, step: 1, href: "../owners/" },
+    { at: "maker", role: "Safety team", dx: 0, step: 2 }, { at: "tools", role: "Developers", dx: 0, step: 3 },
+    { at: "next", role: "Clinics", dx: 0, step: 4, href: "../vets/" },
+  ];
+  const STEPS1 = {
+    data: [
+      ["Pull: public FDA and EPA data", ["fdain", "epain", "hub"], [0, 1]],
+      ["Linked by product, animal, breed and reaction", ["hub"], []],
+      ["Anyone searches, free", ["hub", "people"], [2]],
+      ["Owners and vets report a problem", ["people", "route"], [3]],
+      ["Push: sent to the right agency or maker", ["route", "agencies", "maker"], [4, 5]],
+      ["With consent, we keep a structured copy", ["route", "hub"], [6]],
+      ["An open API for every vet tool", ["hub", "api", "tools"], [7, 8]],
+      ["Next: clinics connect their records", ["next", "hub"], [9]],
+    ],
+    money: [
+      ["Search and reporting: always free", ["people", "hub"], []],
+      ["Apps and insurers pay for heavy API use", ["tools", "api"], [0]],
+      ["Makers pay for clean, followed-up reports", ["maker", "hub"], [1]],
+      ["Grants fund the public good", ["agencies", "hub"], [2]],
+    ],
+    people: [
+      ["Owners search and report, no sign-in", ["people"], []],
+      ["Vets report in a minute", ["people"], []],
+      ["Makers' safety teams get complete reports", ["maker"], []],
+      ["Developers add safety info to their tools", ["tools", "api"], []],
+      ["Clinics join in phase 2", ["next"], []],
+    ],
+  };
+  const PH = { 1: [N1, POS1, E1, PEOPLE1, STEPS1], 2: [N2, POS2, E2, PEOPLE2, STEPS2] };
+  let N, POS, E, PEOPLE, STEPS, phase = 1;
+  const usePhase = (p) => { phase = p; [N, POS, E, PEOPLE, STEPS] = PH[p]; };
+  usePhase(1);
   const COLOR = { data: "--data", money: "--money", people: "--people" };
 
   const $ = (id) => document.getElementById(id);
@@ -238,7 +320,7 @@
     });
     for (const [k, n] of Object.entries(N)) {
       const [x, y] = P[k], sc = r / 24 * .95;
-      s += `<g class="n" data-k="${k}" tabindex="0" role="button" aria-label="${n.label}: ${n.tip}">
+      s += `<g class="n${n.next ? " next" : ""}" data-k="${k}" tabindex="0" role="button" aria-label="${n.label}: ${n.tip}">
         <circle class="ring" cx="${x}" cy="${y}" r="${r}"/>
         <g class="ic" transform="translate(${x - 12 * sc} ${y - 12 * sc}) scale(${sc})">${I[n.ic]}</g>
         ${n.lock ? `<g transform="translate(${x + r * .62} ${y - r * .95})"><circle r="10" class="lock"/><path d="M-4 0h8v5h-8zM-2.5 0v-2.5a2.5 2.5 0 0 1 5 0V0" fill="none" stroke="var(--bg)" stroke-width="1.6"/></g>` : ""}
@@ -247,7 +329,7 @@
     if (layer === "people") {
       PEOPLE.forEach((p, i) => {
         const [x, y] = P[p.at], cx = x + p.dx * 34 + (p.dx ? 0 : 0), cy = y - r - 26;
-        s += `<a href="../login/" class="chip" data-step="${p.step}" aria-label="Sign in as ${p.role}">
+        s += `<a href="${p.href || "../login/"}" class="chip" data-step="${p.step}" aria-label="Sign in as ${p.role}">
           <circle cx="${cx}" cy="${cy}" r="14"/><g class="ic" transform="translate(${cx - 8.4} ${cy - 8.4}) scale(.7)">${I.person}</g>
           <text x="${cx + (p.dx < 0 ? -18 : 18)}" y="${cy + 4}" text-anchor="${p.dx < 0 ? "end" : "start"}">${p.role}</text></a>`;
       });
@@ -323,6 +405,10 @@
     draw();
   }
   document.querySelectorAll(".seg button").forEach((b) => b.onclick = () => { setLayer(b.dataset.layer); });
+  document.querySelectorAll(".phase button").forEach((b) => b.onclick = () => {
+    document.querySelectorAll(".phase button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    usePhase(+b.dataset.phase); setLayer("data");
+  });
   $("play").onclick = () => { if (!playing && step === STEPS[layer].length - 1) go(0); setPlaying(!playing); };
 
   const fit = () => { const l = stage.clientWidth < 640 ? "tall" : "wide"; if (l !== layout) { layout = l; draw(); } };

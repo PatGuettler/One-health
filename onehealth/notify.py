@@ -55,6 +55,21 @@ def smtp_sender() -> Callable[[str, str], None]:
     return send
 
 
+def smtp_message_sender() -> Callable[[EmailMessage], None]:
+    """Send a ready-made message (with attachments) through the same SMTP settings."""
+    host, port = os.environ["ONEHEALTH_SMTP_HOST"], int(os.environ.get("ONEHEALTH_SMTP_PORT", "587"))
+    user = os.environ.get("ONEHEALTH_SMTP_USER")
+    pw_env = os.environ.get("ONEHEALTH_SMTP_PASSWORD_ENV", "ONEHEALTH_SMTP_PASSWORD")
+
+    def send(msg: EmailMessage) -> None:
+        with smtplib.SMTP(host, port, timeout=60) as s:
+            s.starttls()
+            if user:
+                s.login(user, os.environ[pw_env])
+            s.send_message(msg)
+    return send
+
+
 def sms_sender(opener=urllib.request.urlopen) -> Callable[[str, str], None]:
     url = os.environ["ONEHEALTH_SMS_URL"]
     tok_env = os.environ.get("ONEHEALTH_SMS_TOKEN_ENV", "ONEHEALTH_SMS_TOKEN")

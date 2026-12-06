@@ -11,6 +11,7 @@ authenticated role; the demo has no login):
 from __future__ import annotations
 
 import json
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -21,7 +22,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import analytics, config, demand, evaluate, patients, linked, notify, owner, review, store, synth
+from . import analytics, config, demand, evaluate, fda_reports, patients, linked, notify, owner, review, store, synth
 from .deid import find_spans
 from .vault import Vault
 
@@ -29,6 +30,10 @@ STATIC = Path(__file__).parent / "static"
 
 app = FastAPI(title="One Health Signals (demo)", version="0.1.0")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
+if os.environ.get("ONEHEALTH_ALLOWED_ORIGINS"):   # e.g. the public site on another domain
+    from fastapi.middleware.cors import CORSMiddleware
+    app.add_middleware(CORSMiddleware, allow_origins=os.environ["ONEHEALTH_ALLOWED_ORIGINS"].split(","),
+                       allow_methods=["GET", "POST"], allow_headers=["Content-Type", "Authorization"])
 SITE = Path(__file__).parent.parent / "site"
 if SITE.exists():   # the public pages, so they can reach the API on the same origin
     app.mount("/site", StaticFiles(directory=SITE, html=True), name="site")
@@ -326,6 +331,64 @@ def me_invite(clinic_id: str, patient_id: str, body: InviteIn, authorization: st
 def me_remove(clinic_id: str, patient_id: str, user_id: str, authorization: str | None = Header(None)):
     _guard(linked.revoke, _vault(), _user(authorization), user_id, clinic_id, patient_id)
     return {"removed": user_id}
+
+
+# ---- reporting to FDA in the reporter's name (site/report/) -------------------
+
+@lru_cache(maxsize=1)
+def _fda_db():
+    config.DATA_DIR.mkdir(parents=True, exist_ok=True)
+    return fda_reports.connect()
+
+
+class FdaCodeIn(BaseModel):
+    email: str
+
+
+class FdaVerifyIn(BaseModel):
+    request_id: str
+    code: str
+    email: str
+
+
+class FdaReportIn(BaseModel):
+    pdf_base64: str
+    file_name: str = ""
+    consent: bool = False
+    reporter: dict
+    summary: dict = {}
+
+
+@app.get("/api/fda-reports/status")
+def fda_status():
+    return fda_reports.status()
+
+
+@app.post("/api/fda-reports/code")
+def fda_code(body: FdaCodeIn):
+    rid, code = _guard(fda_reports.request_code, _fda_db(), body.email)
+    out = {"request_id": rid}
+    if notify.dev_mode() and not config.is_production():
+        out["dev_code"] = code   # development only: there is no real inbox to read it from
+    return out
+
+
+@app.post("/api/fda-reports/verify")
+def fda_verify(body: FdaVerifyIn):
+    return {"token": _guard(fda_reports.verify, _fda_db(), body.request_id, body.code, body.email)}
+
+
+@app.post("/api/fda-reports")
+def fda_send(body: FdaReportIn, authorization: str | None = Header(None)):
+    try:
+        return fda_reports.submit(_fda_db(), authorization or "", body.reporter, body.summary, body.pdf_base64,
+                                  body.file_name, body.consent)
+    except PermissionError as e:
+        raise HTTPException(403, str(e)) from e
+    except (KeyError, ValueError) as e:
+        raise HTTPException(400, str(e)) from e
+    except RuntimeError as e:
+        raise HTTPException(503, str(e)) from e
 
 
 @app.get("/api/dev/messages")

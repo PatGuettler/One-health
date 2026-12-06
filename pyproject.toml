@@ -14,6 +14,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10", "httpx>=0.28,<1"]
+forms = ["pypdf>=5", "cryptography>=43"]   # scripts/build_fda_form.py
 
 [tool.setuptools]
 packages = ["onehealth"]

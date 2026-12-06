@@ -41,3 +41,10 @@ Official notices (FDA isoxazoline communication, Librela letter, EPA Seresto rev
 # Animal types and breeds
 
 `build_fda_owner_data.py` maps every animal type in the FDA reports (about 100) to a group, and prints any it doesn't know. Each group's file lists its animal types and every breed reported for them, which the Symptoms page uses for its animal and breed pickers.
+
+## FDA Form 1932a (`build_fda_form.py`)
+
+Writes `site/report/fda-1932a.pdf`, the form the report page fills in. FDA publishes Form 1932a as an Adobe-only (XFA) form; the script takes FDA's accessible copy, opens it (it's encrypted with an empty password), removes the XFA layer and saves it, so ordinary PDF form fields work in any viewer. Rerun it when FDA updates the form. The copy FDA serves as of December 2026 still shows an OMB expiration date of 08/31/2026, so check for a newer version now and then.
+
+    pip install -e ".[forms]"
+    python3 scripts/build_fda_form.py

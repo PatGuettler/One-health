@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Report a Problem</title>
+<meta name="description" content="Report a pet medicine side effect to FDA in a few minutes. We fill in FDA's official form for you.">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #ffffff; --soft: #f5f6f8; --line: #dfe3e8; --card: #ffffff;
+    --text: #17191c; --muted: #5b636e; --accent: #1b64be; --on-accent: #ffffff; --a-soft: #e8f0fb;
+    --good: #1d8a4e; --g-soft: #e6f4ec; --warn: #9a5b00; --w-soft: #fdf3e2; --bad: #c62f30;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #121416; --soft: #1b1e22; --line: #33383f; --card: #1b1e22;
+      --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e; --a-soft: #172538;
+      --good: #4cc38a; --g-soft: #14281d; --warn: #f0b45a; --w-soft: #2c2113; --bad: #ff7b7b;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #121416; --soft: #1b1e22; --line: #33383f; --card: #1b1e22;
+    --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e; --a-soft: #172538;
+    --good: #4cc38a; --g-soft: #14281d; --warn: #f0b45a; --w-soft: #2c2113; --bad: #ff7b7b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+  header.top { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; gap: 12px; flex-wrap: wrap; }
+  .mark { font-weight: 700; letter-spacing: -.01em; color: var(--text); text-decoration: none; }
+  .mark span { color: var(--accent); }
+  a { color: var(--accent); }
+  .link { color: var(--muted); text-decoration: none; font-size: .95rem; }
+  .link:hover, .link[aria-current] { color: var(--text); }
+  h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); line-height: 1.1; letter-spacing: -.02em; margin: 28px 0 10px; }
+  .lede { color: var(--muted); font-size: 1.1rem; max-width: 52ch; margin: 0 0 22px; }
+  h2 { font-size: 1.35rem; letter-spacing: -.01em; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  [hidden] { display: none !important; }
+
+  .steps { display: flex; gap: 6px; margin: 0 0 22px; padding: 0; list-style: none; counter-reset: s; }
+  .steps li { flex: 1; font-size: .78rem; color: var(--muted); counter-increment: s; min-width: 0; }
+  .steps li::before { content: ""; display: block; height: 5px; border-radius: 9px; background: var(--line); margin-bottom: 6px; }
+  .steps li.on::before, .steps li.past::before { background: var(--accent); }
+  .steps li.on { color: var(--text); font-weight: 600; }
+  .steps li span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+  .q { display: grid; gap: 6px; margin: 0 0 18px; }
+  .q > b, .q > label > b { font-size: .98rem; }
+  .q small, .hint { color: var(--muted); font-size: .86rem; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  label.f { display: grid; gap: 4px; font-size: .9rem; color: var(--muted); min-width: 0; }
+  input, select, textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 12px; width: 100%; min-width: 0; }
+  textarea { min-height: 110px; resize: vertical; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .opts label { position: relative; }
+  .opts input { position: absolute; opacity: 0; pointer-events: none; width: 1px; }
+  .opts span { display: inline-block; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer;
+    background: var(--bg); font-size: .95rem; user-select: none; }
+  .opts input:checked + span { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .opts input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-size: .95rem; }
+  .check input { width: 20px; height: 20px; flex: none; margin-top: 2px; accent-color: var(--accent); }
+
+  .btn { display: inline-flex; gap: 8px; align-items: center; justify-content: center; padding: 12px 20px; border-radius: 10px;
+    text-decoration: none; font-weight: 600; background: var(--accent); color: var(--on-accent); border: 0; font-size: 1rem; cursor: pointer; }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .btn[disabled] { opacity: .5; cursor: default; }
+  .btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
+  .err { color: var(--bad); font-size: .92rem; min-height: 1.2em; }
+
+  .find { position: relative; }
+  .find svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; fill: none;
+    stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
+  .find input { padding-left: 38px; font-size: 1.05rem; }
+  .results { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+  .results li button { width: 100%; text-align: left; display: grid; gap: 2px; padding: 10px 14px; border: 1px solid var(--line);
+    border-radius: 10px; background: var(--soft); color: var(--text); font: inherit; cursor: pointer; }
+  .results li button:hover, .results li button:focus-visible { border-color: var(--accent); }
+  .results small { color: var(--muted); font-size: .84rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+  .chip { padding: 7px 13px; border-radius: 999px; border: 1px dashed var(--line); background: transparent; color: var(--text);
+    font: inherit; font-size: .9rem; cursor: pointer; }
+  .chip:hover { border-color: var(--accent); }
+  .chip[aria-pressed="true"] { background: var(--a-soft); border-style: solid; border-color: var(--accent); }
+
+  .picked { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 12px;
+    background: var(--soft); border: 1px solid var(--line); }
+  .picked b { display: block; }
+  .picked small { color: var(--muted); }
+  .route { margin-top: 14px; padding: 16px 18px; border-radius: 12px; border-left: 4px solid var(--good); background: var(--g-soft); }
+  .route.away { border-left-color: var(--warn); background: var(--w-soft); }
+  .route b { display: block; margin-bottom: 4px; }
+  .route p { margin: 4px 0; font-size: .95rem; }
+  .route .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+  .sum { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: .95rem; margin: 0 0 16px; }
+  .sum dt { color: var(--muted); }
+  .sum dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .preview { width: 100%; height: 560px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); }
+  .sendbox { margin-top: 18px; padding: 18px; border-radius: 14px; background: var(--soft); display: grid; gap: 12px; }
+  .sendbox ol { margin: 0; padding-left: 20px; display: grid; gap: 10px; }
+  .done { background: var(--g-soft); border-radius: 12px; padding: 16px 18px; }
+  .done b { display: block; font-size: 1.1rem; margin-bottom: 4px; }
+  .code { font-size: 1.5rem; letter-spacing: .3em; text-align: center; max-width: 220px; }
+  .aside { color: var(--muted); font-size: .86rem; margin: 20px 0 0; }
+  @media (max-width: 560px) {
+    .row, .row3 { grid-template-columns: 1fr; }
+    .panel { padding: 16px; }
+    .steps li span { font-size: 0; }
+    .steps li.on span { font-size: .78rem; }
+    .preview { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="../">One Health <span>Signals</span></a>
+    <nav><a class="link" href="../products/">Product safety</a> &nbsp;·&nbsp; <a class="link" href="./" aria-current="page">Report a problem</a> &nbsp;·&nbsp; <a class="link" href="../vets/">For vets</a> &nbsp;·&nbsp; <a class="link" href="../login/" style="white-space:nowrap">Sign in</a><a class="getc" href="../connect/" style="margin-left:14px;display:inline-block;padding:7px 14px;border-radius:999px;background:var(--accent);color:var(--on-accent);text-decoration:none;font-weight:600;font-size:.9rem;white-space:nowrap">Get connected</a></nav>
+  </header>
+
+  <h1>Report a problem to FDA</h1>
+  <p class="lede">Answer a few questions. We fill in FDA's official form (Form FDA 1932a) and send it for you, in your name.</p>
+
+  <ol class="steps" id="steps">
+    <li><span>Product</span></li><li><span>Animal</span></li><li><span>What happened</span></li><li><span>About you</span></li><li><span>Send</span></li>
+  </ol>
+
+  <form id="rf" novalidate autocomplete="on">
+    <!-- 1. product -->
+    <section class="panel" data-step="0">
+      <h2>What was your animal given?</h2>
+      <p class="sub">A medicine, flea or tick product, vaccine or food. Search by brand or ingredient.</p>
+      <div id="p-search">
+        <div class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          <input id="p-q" type="search" placeholder="e.g. Bravecto, Apoquel, carprofen" aria-label="Product name" autocomplete="off"></div>
+        <ul class="results" id="p-list" role="listbox"></ul>
+        <div class="chips" id="p-other">
+          <button type="button" class="chip" data-other="vaccine">A vaccine</button>
+          <button type="button" class="chip" data-other="food">Pet food or treat</button>
+          <button type="button" class="chip" data-other="compounded">Made by a pharmacy (compounded)</button>
+          <button type="button" class="chip" data-other="unlisted">Not in the list</button>
+        </div>
+      </div>
+      <div id="p-picked" hidden></div>
+      <div id="p-manual" hidden>
+        <div class="row" style="margin-top:14px">
+          <label class="f">Product name <input name="prod_name" placeholder="as on the label"></label>
+          <label class="f" id="maker-l">Maker <input name="prod_maker" placeholder="company on the label"></label>
+        </div>
+      </div>
+      <div id="p-route"></div>
+      <div class="q" id="kind-q" hidden style="margin-top:18px">
+        <b>What went wrong?</b>
+        <div class="opts">
+          <label><input type="radio" name="kind" value="ae" checked><span>My animal got sick</span></label>
+          <label><input type="radio" name="kind" value="loe"><span>It didn't work</span></label>
+          <label><input type="radio" name="kind" value="pp"><span>Problem with the product itself</span></label>
+          <label><input type="radio" name="kind" value="pue"><span>It was given the wrong way</span></label>
+        </div>
+      </div>
+      <div class="err" data-err></div>
+    </section>
+
+    <!-- 2. animal -->
+    <section class="panel" data-step="1" hidden>
+      <h2>About the animal</h2>
+      <p class="sub">FDA uses this to compare with reports about similar animals.</p>
+      <div class="row">
+        <label class="f">Animal name <small>(not sent to FDA)</small><input name="pet" autocomplete="off"></label>
+        <label class="f">Species <select name="species" required>
+          <option value="">Choose…</option><option value="dog">Dog</option><option value="cat">Cat</option><option value="horse">Horse</option>
+          <option value="rabbit">Rabbit</option><option value="ferret">Ferret</option><option value="guinea">Guinea pig</option>
+          <option value="cattle">Cattle</option><option value="goat">Goat</option><option value="sheep">Sheep</option><option value="pig">Pig</option>
+          <option value="parrot">Parrot</option><option value="cockatiel">Cockatiel</option><option value="budgie">Budgie</option>
+          <option value="fish">Fish</option><option value="other">Other</option></select></label>
+      </div>
+      <label class="f" id="other-sp" hidden style="margin-top:12px">Which species? <input name="species_other"></label>
+      <div class="row" style="margin-top:12px">
+        <label class="f">Breed <input name="breed" placeholder="or mixed"></label>
+        <label class="f">Age <span class="row" style="gap:8px"><input name="age" inputmode="decimal" placeholder="e.g. 6"><select name="age_unit"><option>years</option><option>months</option><option>weeks</option></select></span></label>
+      </div>
+      <div class="q" style="margin-top:14px"><b>Sex</b><div class="opts">
+        <label><input type="radio" name="sex" value="m"><span>Male</span></label>
+        <label><input type="radio" name="sex" value="mn"><span>Male, neutered</span></label>
+        <label><input type="radio" name="sex" value="f"><span>Female</span></label>
+        <label><input type="radio" name="sex" value="fs"><span>Female, spayed</span></label></div></div>
+      <div class="row">
+        <label class="f">Weight <span class="row" style="gap:8px"><input name="weight" inputmode="decimal" placeholder="best guess"><select name="weight_unit"><option>lb</option><option>kg</option></select></span></label>
+        <label class="f">Health before the product <select name="health"><option value="">Choose…</option><option value="exc">Excellent</option>
+          <option value="good">Good</option><option value="fair">Fair</option><option value="poor">Poor</option><option value="crit">Critical</option></select></label>
+      </div>
+      <details style="margin-top:14px"><summary class="hint">More than one animal?</summary>
+        <div class="row" style="margin-top:10px">
+          <label class="f">Animals given the product <input name="n_treated" inputmode="numeric" value="1"></label>
+          <label class="f">Animals with the problem <input name="n_affected" inputmode="numeric" value="1"></label>
+        </div></details>
+      <div class="err" data-err></div>
+    </section>
+
+    <!-- 3. what happened -->
+    <section class="panel" data-step="2" hidden>
+      <h2>What happened</h2>
+      <p class="sub">In your own words. Tap anything that fits.</p>
+      <div class="q"><label class="f"><b style="color:var(--text)">What did you see?</b>
+        <textarea name="what" required placeholder="e.g. Two days after the chew she started shaking and wouldn't eat. She had a seizure that night."></textarea></label>
+        <div class="chips" id="signs" style="margin-top:4px"></div></div>
+      <div class="row3">
+        <label class="f">First given <input name="d_start" type="date"></label>
+        <label class="f">Problem started <input name="d_event" type="date"></label>
+        <label class="f">Last given <input name="d_stop" type="date"></label>
+      </div>
+      <label class="check" style="margin:10px 0 16px"><input type="checkbox" name="once"> Given only once</label>
+      <div class="row">
+        <label class="f">Dose <input name="dose" placeholder="e.g. 1 chew, 22–44 lb size"></label>
+        <label class="f">How often <input name="freq" placeholder="e.g. every 12 weeks"></label>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <label class="f">Given how <select name="route"><option value="">Choose…</option><option value="Oral">By mouth</option>
+          <option value="Topical">On the skin</option><option value="Subcutaneous">Injection under the skin</option>
+          <option value="Intramuscular">Injection into a muscle</option><option value="Intravenous">Into a vein</option>
+          <option value="Auricular (otic)">In the ear</option><option value="Ophthalmic">In the eye</option><option value="Unknown">Don't know</option></select></label>
+        <label class="f">Given by <select name="by"><option value="own">Owner</option><option value="vet">Vet or vet staff</option><option value="oth">Someone else</option></select></label>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <label class="f">Lot number <small>(on the box or tube, if you have it)</small><input name="lot" autocomplete="off"></label>
+        <label class="f">Why it was given <input name="reason" placeholder="e.g. flea and tick prevention"></label>
+      </div>
+      <div class="q" style="margin-top:16px"><b>How is your animal now?</b><div class="opts">
+        <label><input type="radio" name="outcome" value="rec"><span>Recovered</span></label>
+        <label><input type="radio" name="outcome" value="sick"><span>Still unwell</span></label>
+        <label><input type="radio" name="outcome" value="death"><span>Died</span></label>
+        <label><input type="radio" name="outcome" value="unk"><span>Not sure</span></label></div></div>
+      <div class="q"><b>After stopping the product, did it get better?</b><div class="opts">
+        <label><input type="radio" name="stopped" value="yes"><span>Yes</span></label>
+        <label><input type="radio" name="stopped" value="no"><span>No</span></label>
+        <label><input type="radio" name="stopped" value="na"><span>Not stopped</span></label></div></div>
+      <div class="q"><b>Was it given again, and did the problem come back?</b><div class="opts">
+        <label><input type="radio" name="again" value="yes"><span>Yes, it came back</span></label>
+        <label><input type="radio" name="again" value="no"><span>Given again, no problem</span></label>
+        <label><input type="radio" name="again" value="na"><span>Not given again</span></label></div></div>
+      <label class="f">Treatment for the problem <input name="treatment" placeholder="e.g. vet visit, fluids, anti-nausea medicine"></label>
+      <div class="row" style="margin-top:12px">
+        <label class="f">Other medicines or products at the time <input name="other_meds" placeholder="or leave blank"></label>
+        <label class="f">Other health problems <input name="other_probs" placeholder="or leave blank"></label>
+      </div>
+      <div class="err" data-err></div>
+    </section>
+
+    <!-- 4. about you -->
+    <section class="panel" data-step="3" hidden>
+      <h2>About you</h2>
+      <p class="sub">FDA may contact you with questions. Your details go only to FDA.</p>
+      <div class="q"><b>I am</b><div class="opts">
+        <label><input type="radio" name="who" value="own" checked><span>The owner</span></label>
+        <label><input type="radio" name="who" value="vet"><span>A veterinarian</span></label>
+        <label><input type="radio" name="who" value="othHC"><span>Vet tech or vet staff</span></label>
+        <label><input type="radio" name="who" value="oth"><span>Someone else</span></label></div></div>
+      <div class="row">
+        <label class="f">First name <input name="first" required autocomplete="given-name"></label>
+        <label class="f">Last name <input name="last" required autocomplete="family-name"></label>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <label class="f">Email <input name="email" type="email" required autocomplete="email"></label>
+        <label class="f">Phone <input name="phone" type="tel" autocomplete="tel"></label>
+      </div>
+      <label class="f" style="margin-top:12px">Street address <input name="street" autocomplete="street-address"></label>
+      <div class="row3" style="margin-top:12px">
+        <label class="f">City <input name="city" autocomplete="address-level2"></label>
+        <label class="f">State <select name="state" autocomplete="address-level1" id="st"></select></label>
+        <label class="f">ZIP <input name="zip" inputmode="numeric" autocomplete="postal-code"></label>
+      </div>
+      <div class="q" style="margin-top:16px"><b>Best way to reach you</b><div class="opts">
+        <label><input type="radio" name="pref" value="em" checked><span>Email</span></label>
+        <label><input type="radio" name="pref" value="tel"><span>Phone</span></label></div></div>
+
+      <div id="vet-box" class="q">
+        <b>Your vet <small style="font-weight:400">(optional; FDA may ask them for records)</small></b>
+        <div class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          <input id="v-q" type="search" placeholder="Practice name, town or ZIP" autocomplete="off" aria-label="Find your vet practice"></div>
+        <ul class="results" id="v-list"></ul>
+        <div id="v-picked" hidden></div>
+        <label class="f">Vet's name <input name="vet_name" placeholder="e.g. Dr. Maya Ortiz"></label>
+      </div>
+      <div id="vetq" class="q" hidden>
+        <b>How likely is it that the product caused this?</b><div class="opts">
+        <label><input type="radio" name="susp" value="high"><span>High</span></label>
+        <label><input type="radio" name="susp" value="med"><span>Medium</span></label>
+        <label><input type="radio" name="susp" value="low"><span>Low</span></label>
+        <label><input type="radio" name="susp" value="unk" checked><span>Not sure</span></label></div>
+        <label class="f" style="margin-top:8px">Owner's name <small>(optional)</small><input name="owner_name"></label>
+      </div>
+      <div class="q"><b>Did you already tell the maker?</b><div class="opts">
+        <label><input type="radio" name="prev" value="yes"><span>Yes</span></label>
+        <label><input type="radio" name="prev" value="no" checked><span>No</span></label></div>
+        <label class="f" id="case-l" hidden>Their case number, if they gave one <input name="prev_case"></label></div>
+      <label class="check"><input type="checkbox" name="noid"> Don't share my name with the maker (FDA will keep it private)</label>
+      <div class="err" data-err></div>
+    </section>
+
+    <!-- 5. review and send -->
+    <section class="panel" data-step="4" hidden>
+      <h2>Check and send</h2>
+      <p class="sub">This is FDA's own form, filled in with your answers. You can go back and change anything.</p>
+      <dl class="sum" id="sum"></dl>
+      <iframe class="preview" id="pv" title="Your filled-in FDA form"></iframe>
+      <p style="margin:10px 0 0"><a class="btn ghost" id="pv-open" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M14 3h7v7M21 3l-9 9M19 14v6H4V5h6"/></svg>View the filled-in form</a></p>
+
+      <div class="sendbox" id="send-server" hidden>
+        <label class="check"><input type="checkbox" name="consent" checked> Also add this report, without names or contact details, to the public safety data so other owners and vets can see it.</label>
+        <div id="auth">
+          <p style="margin:0 0 8px">We'll send it from our system <b>in your name</b>: FDA sees you as the reporter, you get a copy, and any reply from FDA comes straight to you. First, confirm your email.</p>
+          <button type="button" class="btn" id="code-btn"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg>Email me a code</button>
+          <div id="code-box" hidden style="margin-top:12px;display:grid;gap:8px">
+            <label class="f">Enter the 6-digit code we sent to <b id="code-to"></b><input class="code" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+          </div>
+        </div>
+        <button type="button" class="btn" id="send-btn" hidden><svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>Send to FDA</button>
+        <div class="err" id="send-err"></div>
+      </div>
+
+      <div class="sendbox" id="send-self">
+        <b>Two taps to send it from your own email</b>
+        <ol>
+          <li><button type="button" class="btn" id="dl-btn"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Save the form</button></li>
+          <li><a class="btn ghost" id="mail-btn"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg>Open an email to FDA</a>
+            <div class="hint" style="margin-top:6px">It's addressed to CVM1932a@fda.hhs.gov and written for you. Attach the saved form and send.</div></li>
+        </ol>
+        <button type="button" class="btn ghost" id="share-btn" hidden><svg viewBox="0 0 24 24"><path d="M4 12v8h16v-8M12 3v13M7 8l5-5 5 5"/></svg>Share the form to your email app</button>
+      </div>
+      <div id="sent" aria-live="polite"></div>
+    </section>
+
+    <div class="nav">
+      <button type="button" class="btn ghost" id="back" hidden>Back</button>
+      <span></span>
+      <button type="button" class="btn" id="next">Next <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </div>
+  </form>
+
+  <p class="aside">Form FDA 1932a is how FDA's Center for Veterinary Medicine collects side effects, lack of effect and product problems
+    from owners and vets (<a href="https://www.fda.gov/animal-veterinary/report-problem/how-report-animal-drug-side-effects-and-product-problems" target="_blank" rel="noopener">FDA: how to report</a>).
+    Questions about a report: CVMAESupport@fda.hhs.gov or 1-888-FDA-VETS. If your animal is sick right now, call your vet first.</p>
+</div>
+<footer class="sitefoot" style="max-width:760px;margin:48px auto 0;padding:20px 16px 40px;border-top:1px solid var(--line);color:var(--muted);font-size:.88rem;display:flex;gap:6px 16px;flex-wrap:wrap"><a style="color:inherit" href="../how/">How it works</a><a style="color:inherit" href="../privacy/">Privacy</a><a style="color:inherit" href="../ask/">Ask your vet</a><a style="color:inherit" href="../vets/">For vets</a><a style="color:inherit" href="../connect/">Get connected</a></footer>
+<script src="../config.js"></script>
+<script src="../ask/vetsearch.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="report.js"></script>
+</body>
+</html>

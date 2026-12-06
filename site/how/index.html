@@ -97,7 +97,7 @@
 <div class="wrap">
   <header class="top">
     <a class="mark" href="../">One Health <span>Signals</span></a>
-    <nav><a class="link" href="../products/">Product safety</a> &nbsp;·&nbsp; <a class="link" href="../owners/">Symptoms</a> &nbsp;·&nbsp; <a class="link" href="../vets/">For vets</a> &nbsp;·&nbsp; <a class="link" href="../login/" style="white-space:nowrap">Sign in</a><a class="getc" href="../connect/" style="margin-left:14px;display:inline-block;padding:7px 14px;border-radius:999px;background:var(--accent);color:var(--on-accent);text-decoration:none;font-weight:600;font-size:.9rem;white-space:nowrap">Get connected</a></nav>
+    <nav><a class="link" href="../products/">Product safety</a> &nbsp;·&nbsp; <a class="link" href="../report/">Report a problem</a> &nbsp;·&nbsp; <a class="link" href="../owners/">Symptoms</a> &nbsp;·&nbsp; <a class="link" href="../vets/">For vets</a> &nbsp;·&nbsp; <a class="link" href="../login/" style="white-space:nowrap">Sign in</a><a class="getc" href="../connect/" style="margin-left:14px;display:inline-block;padding:7px 14px;border-radius:999px;background:var(--accent);color:var(--on-accent);text-decoration:none;font-weight:600;font-size:.9rem;white-space:nowrap">Get connected</a></nav>
   </header>
 
   <h1 class="sr">How it works</h1>
@@ -125,11 +125,12 @@
     <a class="btn ghost" href="../login/"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Sign in</a>
     <a class="btn" href="../connect/"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Get connected</a>
     <a class="btn ghost" href="../products/"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>Check a product</a>
+    <a class="btn ghost" href="../report/"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>Report a problem</a>
   </div>
 </div>
 
 
-<footer class="sitefoot" style="max-width:960px;margin:48px auto 0;padding:20px 16px 40px;border-top:1px solid var(--line);color:var(--muted);font-size:.88rem;display:flex;gap:6px 16px;flex-wrap:wrap"><a style="color:inherit" href="../how/">How it works</a><a style="color:inherit" href="../privacy/">Privacy</a><a style="color:inherit" href="../ask/">Ask your vet</a><a style="color:inherit" href="../vets/">For vets</a><a style="color:inherit" href="../connect/">Get connected</a></footer>
+<footer class="sitefoot" style="max-width:960px;margin:48px auto 0;padding:20px 16px 40px;border-top:1px solid var(--line);color:var(--muted);font-size:.88rem;display:flex;gap:6px 16px;flex-wrap:wrap"><a style="color:inherit" href="../report/">Report a problem</a><a style="color:inherit" href="../how/">How it works</a><a style="color:inherit" href="../privacy/">Privacy</a><a style="color:inherit" href="../ask/">Ask your vet</a><a style="color:inherit" href="../vets/">For vets</a><a style="color:inherit" href="../connect/">Get connected</a></footer>
 <script>
 (() => {
   const I = {
@@ -227,7 +228,7 @@
     hub:      { ic: "hub",       label: "One Health",     tip: "Links products, animals, breeds, reactions" },
     people:   { ic: "people",    label: "Owners & vets",  tip: "Search free · report a problem" },
     route:    { ic: "route",     label: "Right place",    tip: "Drugs → FDA · collars → EPA · vaccines → USDA" },
-    agencies: { ic: "fda",       label: "FDA · EPA · USDA", tip: "Report ready to file, with the link" },
+    agencies: { ic: "fda",       label: "FDA · EPA · USDA", tip: "FDA form filled and sent in their name" },
     maker:    { ic: "maker",     label: "Makers",         tip: "Must pass reports on to regulators" },
     api:      { ic: "api",       label: "Open API",       tip: "Free data, one format" },
     tools:    { ic: "apps",      label: "Vet tools & apps", tip: "Practice software, insurers, pet apps" },
@@ -253,7 +254,7 @@
     people: [],
   };
   const PEOPLE1 = [
-    { at: "people", role: "Owner", dx: -1, step: 0, href: "../products/" }, { at: "people", role: "Vet", dx: 1, step: 1, href: "../owners/" },
+    { at: "people", role: "Owner", dx: -1, step: 0, href: "../report/" }, { at: "people", role: "Vet", dx: 1, step: 1, href: "../report/?who=vet" },
     { at: "maker", role: "Safety team", dx: 0, step: 2 }, { at: "tools", role: "Developers", dx: 0, step: 3 },
     { at: "next", role: "Clinics", dx: 0, step: 4, href: "../vets/" },
   ];

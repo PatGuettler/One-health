@@ -72,3 +72,17 @@ Demo built (synthetic data only). Next: Phase A0 interviews and the week-6 gate 
 ## Owner app
 
 The demo's fourth tab is a phone-sized web app for owners and caregivers: link to an animal with a code sent to the contact the clinic has on file, report what you see at home (text, weight, temperature), and invite a sitter or other vet. Reports land in the vet's review queue, filterable by record area. With `serve`, codes go to an in-memory inbox unless SMTP or an SMS endpoint is set (`onehealth/notify.py`).
+
+### Reporting a problem to FDA (`site/report/`)
+
+Owners and vets answer plain questions and the page fills in FDA's own Form FDA 1932a (`site/report/fda-1932a.pdf`, prepared by `scripts/build_fda_form.py`). Vaccines, pesticides and pet food are routed to USDA, NPIC/EPA and FDA's Safety Reporting Portal instead.
+
+- **Static site:** the reporter saves the filled form, and an email to CVM1932a@fda.hhs.gov opens, already written, to attach it to.
+- **With `serve`:** the reporter confirms their email with a code and we send the form for them (`onehealth/fda_reports.py`): the reporter is named in the message, Cc'd, and set as Reply-To. To switch it on:
+
+  ```
+  ONEHEALTH_FDA_REPORT_TO=CVM1932a@fda.hhs.gov   # the only way a real destination is set
+  ONEHEALTH_SMTP_HOST=...  ONEHEALTH_SMTP_FROM=...  (see onehealth/notify.py)
+  ONEHEALTH_ALLOWED_ORIGINS=https://patguettler.github.io   # if the site is on another domain
+  ```
+  and set `reportApi` in `site/config.js` to the server's address. Without `ONEHEALTH_FDA_REPORT_TO`, development sends to the in-memory inbox and production refuses to send.

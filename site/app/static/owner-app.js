@@ -221,6 +221,12 @@ function ownerApp({ api, $, esc, demo, onSignOut }) {
   const errText = (e) => String(e.message || e).replace(/^\d{3}\s*/, "").replace(/^\{"detail":"(.*)"\}$/, "$1");
   const go = (v) => { view = v; render(); };
   const fmtDate = (d) => new Date(d + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  // the report page fills FDA's Form 1932a; start it with this animal and its latest medicine
+  const reportLink = (a) => {
+    const m = a.medicines[0] || {}, sp = { canine: "dog", feline: "cat", equine: "horse" }[String(a.species || "").toLowerCase()] || "";
+    const q = new URLSearchParams({ pet: a.name, breed: a.breed || "", sex: a.sex || "", species: sp, product: m.product || "", lot: m.lot || "", given: m.date || "" });
+    return (location.pathname.includes("/app/") ? "../report/?" : "/site/report/?") + q;
+  };
   const plusDays = (d, n) => new Date(new Date(d + "T12:00:00").getTime() + n * 864e5).toISOString().slice(0, 10);
   const ROLE = { owner: "Owner", sitter: "Sitter", caregiver: "Caregiver", breeder: "Breeder", groomer: "Groomer",
     trainer: "Trainer", other_vet: "Another vet" };
@@ -299,6 +305,7 @@ function ownerApp({ api, $, esc, demo, onSignOut }) {
         </form>
         <h3>Medicines on record</h3>
         <ul class="oa-list">${a.medicines.map((m) => `<li>${esc(m.product)}<span>${esc(fmtDate(m.date))}</span></li>`).join("") || "<li>None</li>"}</ul>
+        <a class="text-btn" target="_blank" rel="noopener" href="${esc(reportLink(a))}">Report a side effect to FDA ›</a>
         ${a.reports.length ? `<h3>Your updates</h3><ul class="oa-list">${a.reports.slice(0, 5).map((r) =>
           `<li><div>${esc(r.text || "Measurements")}<div>${r.findings.map((f) => `<span class="oa-tag hit">${esc(f)}</span>`).join("")}</div></div>
           <span>${esc(fmtDate(r.date))}</span></li>`).join("")}</ul>` : ""}

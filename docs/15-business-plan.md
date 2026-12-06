@@ -107,12 +107,12 @@ No clinic setup, no practice software, no clinic records. The site's "How it wor
 1. **Pull:** public FDA data (animal drug reports and labels) and EPA data (pesticide labels such as flea collars and spot-ons).
 2. **Link:** one record per product, animal type, breed and reaction.
 3. **Search:** anyone, free, no sign-in. Show "reported more often than expected" comparisons, never rates, and always say reports don't prove cause.
-4. **Report a problem (to build):** owners and vets answer plain questions. We say where it goes and hand over a ready-to-file report and the link:
-   - animal drugs: FDA (Form FDA 1932a) or the maker, who must pass it on;
-   - flea collars and spot-ons: the maker or the National Pesticide Information Center (EPA);
-   - vaccines: USDA's veterinary vaccines centre;
+4. **Report a problem (built: `site/report/`):** owners and vets answer plain questions; we route by product:
+   - animal drugs, compounded or unknown products: we fill in FDA's own Form FDA 1932a in the browser. Signed in with an emailed code, we email it to FDA (CVM1932a@fda.hhs.gov) in their name: the reporter is named in the message, gets a copy, and FDA's replies go to them. Without our server (the static site), they save the filled form and an email to FDA opens, already written, to attach it to;
+   - flea collars and spot-ons: the maker or the National Pesticide Information Center for EPA (1-800-858-7378);
+   - vaccines: USDA's Center for Veterinary Biologics (online form, 1-800-752-6255);
    - pet food: FDA's Safety Reporting Portal.
-   Check the current forms before launch.
+   Before switching on sending, confirm with FDA (CVMAESupport@fda.hhs.gov) that they're happy to receive forms sent on reporters' behalf.
 5. **Keep a structured copy, with consent:** breed, weight, dose, timing, outcome and follow-up. This becomes our own dataset.
 6. **Open API:** the linked data, free, for practice software, insurers and pet apps.
 

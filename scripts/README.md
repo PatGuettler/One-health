@@ -32,7 +32,11 @@ Official notices (FDA isoxazoline communication, Librela letter, EPA Seresto rev
 
 # Rebuilding the vet practice directory (`site/ask/vets.json`)
 
-"Ask your vet" searches real US practices as you type: every place tagged as a vet in OpenStreetMap (about 9,000), with the town and state filled in from the US Census list of places. The commands are at the top of `build_vet_directory.py`. The page credits OpenStreetMap, as its licence requires.
+"Ask your vet" and the sign-in page search real US practices as you type, by name, town or ZIP code. About 45,600 practices: Overture Maps places categorised as a veterinarian, animal hospital or veterinary care (about 46,000, open and with confidence of at least 0.5), merged with every place tagged as a vet in OpenStreetMap (about 9,000). Rows listed by both are merged when the core name or phone matches within about 400 m. Towns and states missing from either source come from the US Census list of places. The commands are at the top of `build_vet_directory.py`. The page credits Overture Maps and OpenStreetMap, as their licences require.
+
+`vets.json` holds only what search needs (name, town, state, ZIP, location). Phone, email and website are in `vets/<n>.json`, 1,000 practices per file, fetched once someone picks a practice.
+
+`site/ask/zips.txt` is the centre of every US ZIP code area, from the Census ZCTA Gazetteer (`2023_Gaz_zcta_national.zip`). Typing a full ZIP code lists practices by distance from it. The shared search code is `site/ask/vetsearch.js`.
 
 # Animal types and breeds
 

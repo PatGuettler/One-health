@@ -99,6 +99,7 @@
   <p class="foot"><a href="../">Back to home</a> · <a href="../connect/">Practice not on One Health? Get connected</a> · <button class="linkish" id="reset" type="button">Reset mock data</button></p>
 </main>
 <script src="../app/static/org.js"></script>
+<script src="../ask/vetsearch.js"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -129,35 +130,39 @@
 
   /* ---- ask your vet for access ---- */
   const SERVER = location.pathname.startsWith("/site/");
-  let MEMBERS = null, DIR = null, hits = [], cur = -1, chosen = null;
+  let MEMBERS = null, hits = [], cur = -1, chosen = null, seq = 0;
+  const VS = VetSearch("../ask/");
   const norm = (t) => String(t || "").toLowerCase().replace(/[^\w ]+/g, " ");
   async function load() {
     MEMBERS ??= fetch(SERVER ? "/api/clinics" : "../app/data/clinics.json").then((r) => r.json()).catch(() => []);
-    DIR ??= fetch("../ask/vets.json").then((r) => r.json()).then((d) => d.rows).catch(() => []);
-    return [await MEMBERS, await DIR];
+    VS.load();
+    return await MEMBERS;
   }
   $("open-req").onclick = () => {
     const box = $("req"); box.hidden = !box.hidden; $("open-req").setAttribute("aria-expanded", String(!box.hidden));
     if (!box.hidden) { load(); $("rq").focus(); }
   };
   async function find() {
-    const [mem, dir] = await load();
-    const words = norm($("rq").value).split(/\s+/).filter(Boolean);
+    const n = ++seq, q = $("rq").value;
+    const words = norm(q).split(/\s+/).filter(Boolean);
     const list = $("rq-list");
     if (!words.length) { list.hidden = true; return; }
+    const [mem, res] = await Promise.all([load(), VS.search(q, null, 25)]);
+    if (n !== seq) return;
     const ok = (h) => words.every((w) => (" " + norm(h)).includes(" " + w));
     const memberNames = new Set(mem.map((c) => norm(c.name).trim()));
-    hits = [...mem.filter((c) => ok(c.name + " " + (c.region || ""))).map((c) => ({ member: true, name: c.name, clinic_id: c.clinic_id, where: "Cedar Hollow Veterinary Group" })),
-      ...dir.filter((r) => ok(`${r[0]} ${r[1]} ${r[2]} ${r[3]}`) && !memberNames.has(norm(r[0]).trim()))
-        .slice(0, 25).map((r) => ({ member: false, name: r[0], city: [r[1], r[2]].filter(Boolean).join(", "), zip: r[3], phone: r[4], email: r[5],
-          where: [r[1], r[2]].filter(Boolean).join(", ") + (r[3] ? " " + r[3] : "") }))];
+    const mi = (v) => v.dist != null ? ` · ${v.dist < 10 ? v.dist.toFixed(1) : Math.round(v.dist)} mi` : "";
+    hits = [...(res.zip ? [] : mem.filter((c) => ok(c.name + " " + (c.region || ""))).map((c) => ({ member: true, name: c.name, clinic_id: c.clinic_id, where: "Cedar Hollow Veterinary Group" }))),
+      ...res.rows.filter((v) => !memberNames.has(norm(v.name).trim())).map((v) => ({ member: false, v, name: v.name, where: v.where + mi(v) }))];
     cur = -1;
-    list.innerHTML = hits.length ? hits.map((h, i) => `<li role="option" data-i="${i}" aria-selected="false"><b>${esc(h.name)}</b>
+    const typed = $("rq").value.trim();
+    list.innerHTML = (hits.length ? hits.map((h, i) => `<li role="option" data-i="${i}" aria-selected="false"><b>${esc(h.name)}</b>
         <small>${esc(h.where)}${h.member ? ` · <span class="on-oh">On One Health</span>` : ""}</small></li>`).join("")
-      : `<li class="none"><small>No match. Check the spelling, or try the town.</small></li>`;
+      : `<li class="none"><small>No practice matches. Try the town or ZIP code.</small></li>`) +
+      (res.zip || /^\d+$/.test(typed) ? "" : `<li role="option" data-typed aria-selected="false"><b>Not listed? Use “${esc(typed)}”</b><small>We'll help you ask them to join</small></li>`);
     list.hidden = false;
   }
-  function choose(h) {
+  async function choose(h) {
     chosen = h; $("rq-list").hidden = true; $("rq").value = h.name;
     const out = $("rq-out");
     if (h.member) {
@@ -177,21 +182,32 @@
         out.innerHTML = `<div class="ok"><b>Request sent to ${esc(h.name)}.</b> When they approve it, you'll get an invite at the phone or email they have on file for you.</div>`;
       };
     } else {
-      const q = new URLSearchParams({ practice_name: h.name, practice_city: h.city || "", practice_phone: h.phone || "", practice_email: h.email || "" });
+      const d = h.v ? await VS.details(h.v) : {};
+      if (chosen !== h) return;
+      const q = new URLSearchParams({ practice_name: h.name, practice_city: d.town ? [d.town, d.st].filter(Boolean).join(", ") : "",
+        practice_phone: d.phone || "", practice_email: d.email || "" });
       out.innerHTML = `<div class="picked"><b>${esc(h.name)}</b> isn't on One Health yet. It's free for them to join, and we'll write the message for you.</div>
         <a class="btn2" href="../ask/?${q}">Ask them to join →</a>`;
+      if (!h.v) out.querySelector(".picked").innerHTML = `We'll help you ask <b>${esc(h.name)}</b> to join One Health. It's free for them, and we write the message.`;
     }
   }
   $("rq").addEventListener("input", () => { chosen = null; $("rq-out").innerHTML = ""; find(); });
   $("rq").addEventListener("keydown", (e) => {
-    if ($("rq-list").hidden || !hits.length) return;
+    const opts = [...$("rq-list").querySelectorAll("li[role=option]")];
+    if ($("rq-list").hidden || !opts.length) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault(); cur = (cur + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length;
-      $("rq-list").querySelectorAll("li").forEach((li, i) => li.setAttribute("aria-selected", String(i === cur)));
-    } else if (e.key === "Enter" && cur >= 0) { e.preventDefault(); choose(hits[cur]); }
+      e.preventDefault(); cur = (cur + (e.key === "ArrowDown" ? 1 : -1) + opts.length) % opts.length;
+      opts.forEach((li, i) => li.setAttribute("aria-selected", String(i === cur)));
+    } else if (e.key === "Enter" && cur >= 0) {
+      e.preventDefault(); const li = opts[cur];
+      choose("typed" in li.dataset ? { member: false, name: $("rq").value.trim() } : hits[+li.dataset.i]);
+    }
     else if (e.key === "Escape") $("rq-list").hidden = true;
   });
-  $("rq-list").addEventListener("mousedown", (e) => { const li = e.target.closest("[data-i]"); if (li) { e.preventDefault(); choose(hits[+li.dataset.i]); } });
+  $("rq-list").addEventListener("mousedown", (e) => {
+    const li = e.target.closest("[data-i], [data-typed]"); if (!li) return;
+    e.preventDefault(); choose("typed" in li.dataset ? { member: false, name: $("rq").value.trim() } : hits[+li.dataset.i]);
+  });
   if (location.hash === "#request") $("open-req").click();
 
   $("reset").onclick = () => {

@@ -14,14 +14,14 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       color-scheme: dark;
-      --bg: #121416; --card: #1b1e22; --soft: #22262b; --line: #2c3036;
-      --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e; --a-soft: #172538; --bad: #f07172;
+      --bg: #0f1113; --card: #1a1d21; --soft: #24282e; --line: #353a42;
+      --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e; --a-soft: #1b3150; --bad: #f07172;
     }
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --bg: #121416; --card: #1b1e22; --soft: #22262b; --line: #2c3036;
-    --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e; --a-soft: #172538; --bad: #f07172;
+    --bg: #0f1113; --card: #1a1d21; --soft: #24282e; --line: #353a42;
+    --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e; --a-soft: #1b3150; --bad: #f07172;
   }
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
@@ -46,21 +46,55 @@
   .acct .ic svg { width: 21px; height: 21px; }
   .acct b { font-weight: 600; }
   .acct small { color: var(--muted); font-size: .84rem; overflow-wrap: anywhere; }
-  .req { margin-top: 14px; }
-  .open-req { color: var(--accent); text-decoration: none; font-weight: 600; }
-  .meta { color: var(--muted); font-size: .9rem; margin: 0 0 12px; }
-  .vs { position: relative; }
-  .vs label { margin: 0 0 4px; }
-  #rq-list { position: absolute; z-index: 5; top: 100%; left: 0; right: 0; margin: 4px 0 0; padding: 4px; list-style: none; background: var(--card);
-    border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.14); max-height: 320px; overflow-y: auto; }
-  #rq-list li { padding: 8px 10px; border-radius: 8px; cursor: pointer; display: grid; }
-  #rq-list li[aria-selected="true"], #rq-list li:hover { background: var(--a-soft); }
-  #rq-list small { color: var(--muted); }
-  .on-oh { color: #1d8a4e; font-weight: 600; font-size: .8rem; }
+  .req { margin-top: 14px; padding: 0; overflow: hidden; }
+  .req-toggle { display: grid; grid-template-columns: 40px 1fr 20px; gap: 12px; align-items: center; width: 100%; text-align: left;
+    font: inherit; color: var(--text); background: none; border: 0; padding: 16px 20px; cursor: pointer; }
+  .req-toggle .ic, .res .ic { width: 40px; height: 40px; border-radius: 50%; background: var(--a-soft); color: var(--accent); display: grid; place-items: center; }
+  .req-toggle b { display: block; font-size: 1.02rem; }
+  .req-toggle small { color: var(--muted); }
+  .req-toggle .chev { width: 20px; height: 20px; color: var(--muted); transition: transform .15s; }
+  .req-toggle[aria-expanded="true"] .chev { transform: rotate(180deg); }
+  .req-toggle[aria-expanded="true"] { border-bottom: 1px solid var(--line); }
+  svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #req { padding: 16px 20px 20px; }
+  .meta { color: var(--muted); font-size: .9rem; margin: 0 0 14px; }
+  .fl { font-size: .9rem; color: var(--muted); margin: 0 0 6px; display: block; }
+  .search { position: relative; }
+  .search > svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+  .search input { padding-left: 40px; padding-right: 40px; font-size: 1rem; background: var(--soft); }
+  .search input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--a-soft); }
+  .clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border-radius: 50%; border: 0;
+    background: none; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
+  .clear:hover { background: var(--line); color: var(--text); }
+  .rq-note { font-size: .82rem; color: var(--muted); margin: 10px 2px 6px; min-height: 1em; }
+  .results[hidden], #rq-find[hidden] { display: none; }
+  .results { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .res { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; cursor: pointer;
+    background: var(--soft); border: 1px solid var(--line); border-radius: 12px; }
+  .res:hover, .res[aria-selected="true"] { border-color: var(--accent); background: var(--a-soft); }
+  .res b { display: block; font-weight: 600; line-height: 1.3; }
+  .res small { color: var(--muted); font-size: .85rem; }
+  .res mark { background: none; color: var(--accent); font-weight: 700; }
+  .res .dist { font-size: .8rem; color: var(--muted); white-space: nowrap; }
+  .res.add { background: none; border-style: dashed; }
+  .res.add b { color: var(--accent); }
+  .res.member .ic { background: #e6f4ec; color: #1d8a4e; }
+  .none { color: var(--muted); font-size: .9rem; padding: 6px 2px; }
+  .more { width: 100%; margin-top: 6px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: none; color: var(--accent);
+    font: inherit; font-weight: 600; cursor: pointer; }
+  .chosen { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; padding: 12px; border-radius: 12px;
+    background: var(--a-soft); border: 1px solid var(--accent); }
+  .chosen .ic { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; }
+  .chosen b { display: block; }
+  .chosen small { color: var(--muted); }
+  .chg { background: none; border: 0; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; padding: 6px; }
+  .step { margin-top: 14px; }
+  .step p { margin: 0 0 12px; color: var(--muted); font-size: .92rem; }
+  .on-oh { display: inline-block; color: #14532d; background: #e6f4ec; font-weight: 600; font-size: .75rem; padding: 1px 8px; border-radius: 99px; margin-top: 3px; }
   .picked { background: var(--soft); border-radius: 10px; padding: 10px 12px; margin: 12px 0; }
   .ok { background: #e6f4ec; color: #14532d; border-radius: 10px; padding: 12px; margin-top: 12px; }
-  @media (prefers-color-scheme: dark) { .ok { background: #14281d; color: #c9f0d8; } }
-  .btn2 { display: inline-block; padding: 11px 16px; border-radius: 10px; background: var(--accent); color: var(--on-accent); text-decoration: none; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { .ok, .on-oh, .res.member .ic { background: #14281d; color: #c9f0d8; } }
+  .btn2 { display: block; text-align: center; padding: 11px 16px; border-radius: 10px; background: var(--accent); color: var(--on-accent); text-decoration: none; font-weight: 600; }
   .foot { text-align: center; margin-top: 22px; font-size: .88rem; color: var(--muted); }
   .foot a, .linkish { color: var(--muted); }
   .linkish { background: none; border: 0; font: inherit; cursor: pointer; text-decoration: underline; padding: 0; }
@@ -80,14 +114,22 @@
   </div>
 
   <div class="card req">
-    <button class="linkish open-req" id="open-req" type="button" aria-expanded="false">No account? Ask your vet for access</button>
+    <button class="req-toggle" id="open-req" type="button" aria-expanded="false" aria-controls="req">
+      <span class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg></span>
+      <span><b>No account yet?</b><small>Ask your vet practice for access</small></span>
+      <svg class="i chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
     <div id="req" hidden>
-      <h1>Ask your vet for access</h1>
-      <p class="meta">Find your vet practice. If it uses One Health, we send your request to the practice. If not, we help you ask them to join.</p>
-      <div class="vs">
-        <label for="rq">Your vet practice</label>
-        <input id="rq" autocomplete="off" placeholder="Name, town or ZIP" role="combobox" aria-expanded="false" aria-controls="rq-list">
-        <ul id="rq-list" role="listbox" hidden></ul>
+      <p class="meta">If your practice uses One Health, your request goes straight to them. If not, we'll help you ask them to join.</p>
+      <div id="rq-find">
+        <label class="fl" for="rq">Your vet practice</label>
+        <div class="search">
+          <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="rq" autocomplete="off" placeholder="Practice name, town or ZIP" role="combobox" aria-expanded="false" aria-controls="rq-list" enterkeyhint="search">
+          <button class="clear" id="rq-clear" type="button" aria-label="Clear" hidden><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
+        <p class="rq-note" id="rq-note" aria-live="polite"></p>
+        <ul id="rq-list" class="results" role="listbox" aria-label="Vet practices" hidden></ul>
       </div>
       <div id="rq-out" aria-live="polite"></div>
     </div>
@@ -142,36 +184,58 @@
     const box = $("req"); box.hidden = !box.hidden; $("open-req").setAttribute("aria-expanded", String(!box.hidden));
     if (!box.hidden) { load(); $("rq").focus(); }
   };
+  const PIN = `<svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>`;
+  const CHECK = `<svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>`;
+  const PLUS = `<svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>`;
+  const SHOW = 6;
+  let shown = SHOW, typedRow = false, words = [];
+  const hl = (t) => !words.length ? esc(t) : esc(t).replace(new RegExp(`\\b(${words.map((w) => w.replace(/\W/g, "")).filter(Boolean).join("|")})`, "gi"), "<mark>$1</mark>");
   async function find() {
     const n = ++seq, q = $("rq").value;
-    const words = norm(q).split(/\s+/).filter(Boolean);
+    words = norm(q).split(/\s+/).filter(Boolean);
     const list = $("rq-list");
-    if (!words.length) { list.hidden = true; return; }
-    const [mem, res] = await Promise.all([load(), VS.search(q, null, 25)]);
+    $("rq-clear").hidden = !q;
+    if (!words.length) { list.hidden = true; $("rq-note").textContent = ""; $("rq").setAttribute("aria-expanded", "false"); return; }
+    const [mem, res] = await Promise.all([load(), VS.search(q, null, 40)]);
     if (n !== seq) return;
     const ok = (h) => words.every((w) => (" " + norm(h)).includes(" " + w));
     const memberNames = new Set(mem.map((c) => norm(c.name).trim()));
-    const mi = (v) => v.dist != null ? ` · ${v.dist < 10 ? v.dist.toFixed(1) : Math.round(v.dist)} mi` : "";
     hits = [...(res.zip ? [] : mem.filter((c) => ok(c.name + " " + (c.region || ""))).map((c) => ({ member: true, name: c.name, clinic_id: c.clinic_id, where: "Cedar Hollow Veterinary Group" }))),
-      ...res.rows.filter((v) => !memberNames.has(norm(v.name).trim())).map((v) => ({ member: false, v, name: v.name, where: v.where + mi(v) }))];
+      ...res.rows.filter((v) => !memberNames.has(norm(v.name).trim())).map((v) => ({ member: false, v, name: v.name, where: v.where, dist: v.dist }))];
+    const typed = q.trim();
+    typedRow = !res.zip && !/^\d+$/.test(typed);
+    $("rq-note").textContent = !hits.length ? "" : res.zip ? `Closest to ZIP ${res.zip}` :
+      `${res.total.toLocaleString("en-US")} practice${res.total === 1 ? "" : "s"} found`;
+    render();
+  }
+  function render() {
+    const list = $("rq-list"), typed = $("rq").value.trim();
     cur = -1;
-    const typed = $("rq").value.trim();
-    list.innerHTML = (hits.length ? hits.map((h, i) => `<li role="option" data-i="${i}" aria-selected="false"><b>${esc(h.name)}</b>
-        <small>${esc(h.where)}${h.member ? ` · <span class="on-oh">On One Health</span>` : ""}</small></li>`).join("")
-      : `<li class="none"><small>No practice matches. Try the town or ZIP code.</small></li>`) +
-      (res.zip || /^\d+$/.test(typed) ? "" : `<li role="option" data-typed aria-selected="false"><b>Not listed? Use “${esc(typed)}”</b><small>We'll help you ask them to join</small></li>`);
-    list.hidden = false;
+    const rows = hits.slice(0, shown).map((h, i) => `<li role="option" class="res${h.member ? " member" : ""}" data-i="${i}" aria-selected="false">
+        <span class="ic">${h.member ? CHECK : PIN}</span>
+        <span><b>${hl(h.name)}</b><small>${hl(h.where)}</small>${h.member ? `<br><span class="on-oh">On One Health</span>` : ""}</span>
+        <span class="dist">${h.dist != null ? `${h.dist < 10 ? h.dist.toFixed(1) : Math.round(h.dist)} mi` : ""}</span></li>`);
+    if (!hits.length) rows.push(`<li class="none">No practice matches. Try the town or ZIP code.</li>`);
+    list.innerHTML = rows.join("") +
+      (hits.length > shown ? `<li><button type="button" class="more" id="rq-more">Show ${Math.min(hits.length - shown, 10)} more</button></li>` : "") +
+      (typedRow ? `<li role="option" class="res add" data-typed aria-selected="false"><span class="ic">${PLUS}</span>
+        <span><b>Not listed? Use “${esc(typed)}”</b><small>We'll help you ask them to join</small></span><span></span></li>` : "");
+    list.hidden = false; $("rq").setAttribute("aria-expanded", "true");
   }
   async function choose(h) {
-    chosen = h; $("rq-list").hidden = true; $("rq").value = h.name;
+    chosen = h; $("rq-list").hidden = true; $("rq").setAttribute("aria-expanded", "false");
+    $("rq-find").hidden = true;
     const out = $("rq-out");
+    const card = (sub) => `<div class="chosen"><span class="ic">${h.member ? CHECK : PIN}</span>
+        <span><b>${esc(h.name)}</b><small>${esc(sub)}</small></span><button type="button" class="chg" id="rq-change">Change</button></div>`;
     if (h.member) {
-      out.innerHTML = `<div class="picked"><b>${esc(h.name)}</b> uses One Health. Your request goes to the practice's admin, who checks it against their client records.</div>
+      out.innerHTML = card("On One Health") + `<div class="step"><p>Your request goes to the practice's admin, who checks it against their client records.</p>
         <form id="rq-form" novalidate>
           <label>Your name <input name="name" required autocomplete="name"></label>
           <label>Phone or email you gave the practice <input name="contact" required autocomplete="email"></label>
           <label>Your pet's name <input name="pet" autocomplete="off"></label>
-          <button class="go">Send request</button><p class="err" id="rq-err"></p></form>`;
+          <button class="go">Send request</button><p class="err" id="rq-err"></p></form></div>`;
+      out.querySelector("[name=name]").focus();
       $("rq-form").onsubmit = (e) => {
         e.preventDefault();
         const d = Object.fromEntries(new FormData(e.target)); for (const k in d) d[k] = d[k].trim();
@@ -179,34 +243,38 @@
         const all = lsGet(ACCESS_KEY, []);
         all.push({ id: Math.random().toString(36).slice(2, 10), clinic_id: h.clinic_id, practice: h.name, ...d, status: "pending", at: Date.now() });
         lsPut(ACCESS_KEY, all);
-        out.innerHTML = `<div class="ok"><b>Request sent to ${esc(h.name)}.</b> When they approve it, you'll get an invite at the phone or email they have on file for you.</div>`;
+        out.querySelector(".step").innerHTML = `<div class="ok"><b>Request sent.</b> When the practice approves it, you'll get an invite at the phone or email they have on file for you.</div>`;
       };
     } else {
+      out.innerHTML = card(h.where || "Not in our list") + `<div class="step"><p>${h.v ? "This practice isn't on One Health yet." : "We'll help you ask them to join."} It's free for them, and we write the message for you.</p>
+        <a class="btn2" id="rq-ask" href="../ask/">Ask them to join →</a></div>`;
       const d = h.v ? await VS.details(h.v) : {};
       if (chosen !== h) return;
       const q = new URLSearchParams({ practice_name: h.name, practice_city: d.town ? [d.town, d.st].filter(Boolean).join(", ") : "",
         practice_phone: d.phone || "", practice_email: d.email || "" });
-      out.innerHTML = `<div class="picked"><b>${esc(h.name)}</b> isn't on One Health yet. It's free for them to join, and we'll write the message for you.</div>
-        <a class="btn2" href="../ask/?${q}">Ask them to join →</a>`;
-      if (!h.v) out.querySelector(".picked").innerHTML = `We'll help you ask <b>${esc(h.name)}</b> to join One Health. It's free for them, and we write the message.`;
+      $("rq-ask").href = `../ask/?${q}`;
     }
   }
-  $("rq").addEventListener("input", () => { chosen = null; $("rq-out").innerHTML = ""; find(); });
+  const pick = (li) => choose("typed" in li.dataset ? { member: false, name: $("rq").value.trim() } : hits[+li.dataset.i]);
+  $("rq").addEventListener("input", () => { chosen = null; shown = SHOW; $("rq-out").innerHTML = ""; find(); });
   $("rq").addEventListener("keydown", (e) => {
     const opts = [...$("rq-list").querySelectorAll("li[role=option]")];
     if ($("rq-list").hidden || !opts.length) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault(); cur = (cur + (e.key === "ArrowDown" ? 1 : -1) + opts.length) % opts.length;
       opts.forEach((li, i) => li.setAttribute("aria-selected", String(i === cur)));
-    } else if (e.key === "Enter" && cur >= 0) {
-      e.preventDefault(); const li = opts[cur];
-      choose("typed" in li.dataset ? { member: false, name: $("rq").value.trim() } : hits[+li.dataset.i]);
-    }
+      opts[cur].scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter") { e.preventDefault(); pick(opts[Math.max(cur, 0)]); }
     else if (e.key === "Escape") $("rq-list").hidden = true;
   });
-  $("rq-list").addEventListener("mousedown", (e) => {
-    const li = e.target.closest("[data-i], [data-typed]"); if (!li) return;
-    e.preventDefault(); choose("typed" in li.dataset ? { member: false, name: $("rq").value.trim() } : hits[+li.dataset.i]);
+  $("rq-list").addEventListener("click", (e) => {
+    if (e.target.closest("#rq-more")) { shown += 10; render(); return; }
+    const li = e.target.closest("[data-i], [data-typed]"); if (li) pick(li);
+  });
+  $("rq-clear").onclick = () => { $("rq").value = ""; find(); $("rq").focus(); };
+  $("rq-out").addEventListener("click", (e) => {
+    if (!e.target.closest("#rq-change")) return;
+    chosen = null; $("rq-out").innerHTML = ""; $("rq-find").hidden = false; $("rq").focus(); $("rq").select(); find();
   });
   if (location.hash === "#request") $("open-req").click();
 

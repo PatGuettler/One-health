@@ -15,14 +15,14 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       color-scheme: dark;
-      --bg: #121416; --soft: #1b1e22; --line: #2c3036; --card: #1b1e22;
+      --bg: #0f1113; --soft: #24282e; --line: #353a42; --card: #1a1d21;
       --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e; --a-soft: #172538;
       --good: #4cc38a; --g-soft: #14281d;
     }
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --bg: #121416; --soft: #1b1e22; --line: #2c3036; --card: #1b1e22;
+    --bg: #0f1113; --soft: #24282e; --line: #353a42; --card: #1a1d21;
     --text: #eef0f2; --muted: #a3aab3; --accent: #6aabf1; --on-accent: #0b1a2e; --a-soft: #172538;
     --good: #4cc38a; --g-soft: #14281d;
   }
@@ -88,16 +88,19 @@
     width: 40px; height: 40px; border-radius: 8px; color: var(--accent); display: grid; place-items: center; }
   .near svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
   .near:hover { background: var(--a-soft); }
-  #vs-list { position: absolute; z-index: 5; top: 100%; left: 0; right: 0; margin: 4px 0 0; padding: 4px; list-style: none;
-    background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.14);
-    max-height: 340px; overflow-y: auto; }
-  #vs-list li { padding: 9px 10px; border-radius: 8px; cursor: pointer; display: grid; gap: 1px; }
-  #vs-list li[aria-selected="true"], #vs-list li:hover { background: var(--a-soft); }
-  #vs-list b { font-weight: 600; }
+  #vs-list[hidden] { display: none; }
+  #vs-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+  #vs-list li { display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center; padding: 9px 12px; cursor: pointer;
+    background: var(--soft); border: 1px solid var(--line); border-radius: 12px; }
+  #vs-list li[aria-selected="true"], #vs-list li:hover { border-color: var(--accent); background: var(--a-soft); }
+  #vs-list .ic { width: 36px; height: 36px; border-radius: 50%; background: var(--a-soft); color: var(--accent); display: grid; place-items: center; }
+  #vs-list .ic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #vs-list b { display: block; font-weight: 600; line-height: 1.3; }
   #vs-list small { color: var(--muted); }
+  #vs-list .dist { font-size: .8rem; color: var(--muted); white-space: nowrap; }
   #vs-list mark { background: none; color: var(--accent); font-weight: 700; }
-  #vs-list .none { cursor: default; color: var(--muted); }
-  #vs-list .none:hover { background: none; }
+  #vs-list .none { display: block; cursor: default; color: var(--muted); background: none; border-style: dashed; }
+  #vs-list .more { display: block; text-align: center; color: var(--accent); font-weight: 600; background: none; }
   .vs-note { margin: 2px 0 0; font-size: .82rem; color: var(--muted); min-height: 1.2em; }
   @media (max-width: 640px) { .steps { grid-template-columns: 1fr; } fieldset { grid-template-columns: 1fr; } }
 </style>
@@ -128,8 +131,8 @@
             aria-autocomplete="list" placeholder="Practice name, town or ZIP">
           <button type="button" class="near" id="near" title="Vets near me" aria-label="Vets near me"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg></button>
         </div>
-        <ul id="vs-list" role="listbox" hidden></ul>
         <p class="vs-note" id="vs-note"></p>
+        <ul id="vs-list" role="listbox" hidden></ul>
       </div>
       <label>Town or city <input name="practice_city" autocomplete="address-level2"></label>
       <label>Practice phone <input name="practice_phone" type="tel" autocomplete="off"></label>
@@ -204,24 +207,30 @@
 
   /* ---- find your vet: real practices (Overture Maps + OpenStreetMap), by name, town or ZIP, filtered as you type ---- */
   const vq = $("vq"), list = $("vs-list"), note = $("vs-note"), VS = VetSearch("./");
-  let hits = [], cur = -1, here = null, picked = null, seq = 0;
+  let hits = [], cur = -1, here = null, picked = null, seq = 0, shown = 6, words = [];
+  const PIN = `<span class="ic"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span>`;
   const hl = (t, words) => !words.length ? esc(t) : esc(t).replace(new RegExp(`\\b(${words.map((w) => w.replace(/[^\w]/g, "")).filter(Boolean).join("|")})`, "gi"),
     (m) => `<mark>${m}</mark>`);
   function esc(x) { return String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
   async function find() {
     const n = ++seq, q = vq.value;
-    const words = VS.norm(q).split(/\s+/).filter(Boolean);
+    words = VS.norm(q).split(/\s+/).filter(Boolean);
     if (!words.length && !here) { close(); note.textContent = ""; return; }
-    const res = await VS.search(q, here);
+    const res = await VS.search(q, here, 40);
     if (n !== seq) return;
-    hits = res.rows; cur = -1;
-    const mi = (v) => v.dist != null ? ` · ${v.dist < 10 ? v.dist.toFixed(1) : Math.round(v.dist)} mi` : "";
-    list.innerHTML = hits.length ? hits.map((v, i) => `<li role="option" id="vs-${i}" data-i="${i}" aria-selected="false">
-        <b>${hl(v.name, words)}</b><small>${hl(v.where, words)}${mi(v)}</small></li>`).join("")
+    hits = res.rows;
+    note.textContent = hits.length ? (res.zip ? `Closest to ZIP ${res.zip}` : here ? "Closest to you" :
+      `${res.total.toLocaleString("en-US")} practice${res.total === 1 ? "" : "s"} found`) : "";
+    render();
+  }
+  function render() {
+    cur = -1;
+    const mi = (v) => v.dist != null ? `${v.dist < 10 ? v.dist.toFixed(1) : Math.round(v.dist)} mi` : "";
+    list.innerHTML = hits.length ? hits.slice(0, shown).map((v, i) => `<li role="option" id="vs-${i}" data-i="${i}" aria-selected="false">${PIN}
+        <span><b>${hl(v.name, words)}</b><small>${hl(v.where, words)}</small></span><span class="dist">${mi(v)}</span></li>`).join("") +
+        (hits.length > shown ? `<li class="more" data-more>Show ${Math.min(10, hits.length - shown)} more</li>` : "")
       : `<li class="none">Not in our list. Type the practice's full name, then add its town and phone below.</li>`;
     list.hidden = false; vq.setAttribute("aria-expanded", "true");
-    note.textContent = hits.length ? (res.zip ? `Closest to ${res.zip}: ` : "") +
-      `${res.total > hits.length ? `${hits.length} of ` : ""}${res.total.toLocaleString("en-US")} practice${res.total === 1 ? "" : "s"}` : "";
   }
   function close() { list.hidden = true; vq.setAttribute("aria-expanded", "false"); cur = -1; vq.removeAttribute("aria-activedescendant"); }
   async function choose(v) {
@@ -236,17 +245,21 @@
     note.innerHTML = d.email ? "" : d.web ? `No email on file. Their website may list one: <a href="${esc(d.web)}" target="_blank" rel="noopener">${esc(d.web.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}</a>` : "";
   }
   vq.addEventListener("focus", VS.load, { once: true });
-  vq.addEventListener("input", () => { picked = null; vq.setCustomValidity(""); find(); });
+  vq.addEventListener("input", () => { picked = null; shown = 6; vq.setCustomValidity(""); find(); });
   vq.addEventListener("keydown", (e) => {
-    if (list.hidden || !hits.length) return;
+    const nOpts = Math.min(shown, hits.length);
+    if (list.hidden || !nOpts) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault(); cur = (cur + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length;
+      e.preventDefault(); cur = (cur + (e.key === "ArrowDown" ? 1 : -1) + nOpts) % nOpts;
       list.querySelectorAll("li").forEach((li, i) => li.setAttribute("aria-selected", String(i === cur)));
       vq.setAttribute("aria-activedescendant", `vs-${cur}`); $(`vs-${cur}`).scrollIntoView({ block: "nearest" });
     } else if (e.key === "Enter" && cur >= 0) { e.preventDefault(); choose(hits[cur]); }
     else if (e.key === "Escape") close();
   });
-  list.addEventListener("mousedown", (e) => { const li = e.target.closest("[data-i]"); if (li) { e.preventDefault(); choose(hits[+li.dataset.i]); } });
+  list.addEventListener("mousedown", (e) => {
+    if (e.target.closest("[data-more]")) { e.preventDefault(); shown += 10; render(); return; }
+    const li = e.target.closest("[data-i]"); if (li) { e.preventDefault(); choose(hits[+li.dataset.i]); }
+  });
   vq.addEventListener("blur", () => setTimeout(close, 120));
   $("near").onclick = () => {
     if (!navigator.geolocation) { note.textContent = "Your browser can't share location."; return; }
